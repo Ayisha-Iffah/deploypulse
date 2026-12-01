@@ -15,7 +15,7 @@ import pika
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, field_validator, model_validator
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
@@ -87,6 +87,7 @@ def init_db():
             version          TEXT NOT NULL,
             requester        TEXT NOT NULL,
             notes            TEXT DEFAULT '',
+            is_emergency     INTEGER DEFAULT 0,
             status           TEXT NOT NULL,
             created_at       TEXT NOT NULL,
             updated_at       TEXT NOT NULL,
@@ -113,6 +114,17 @@ def init_db():
         CREATE INDEX IF NOT EXISTS idx_history_req ON status_history (request_id);
     """)
     conn.commit()
+    # Migration: add columns that may not exist in older DBs
+    for col, ddl in [
+        ("is_emergency", "ALTER TABLE requests ADD COLUMN is_emergency INTEGER DEFAULT 0"),
+        ("notes",        "ALTER TABLE requests ADD COLUMN notes TEXT DEFAULT ''"),
+    ]:
+        try:
+            conn.execute(ddl)
+            conn.commit()
+            log.info(f"migration=add_column column={col}")
+        except Exception:
+            pass  # column already exists
     if DB_PATH != ":memory:": conn.close()
 
 def upsert_request(record: dict, history_entry: Optional[dict] = None, actor: str = "system"):
@@ -121,9 +133,9 @@ def upsert_request(record: dict, history_entry: Optional[dict] = None, actor: st
     conn.execute("""
         INSERT INTO requests
             (request_id, service_name, environment, version, requester, notes,
-             status, created_at, updated_at, approver, approved_at, approval_comment,
+             is_emergency, status, created_at, updated_at, approver, approved_at, approval_comment,
              cancelled_by, cancelled_at, deploying_triggered)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
         ON CONFLICT(request_id) DO UPDATE SET
             status=excluded.status, updated_at=excluded.updated_at,
             approver=excluded.approver, approved_at=excluded.approved_at,
@@ -133,6 +145,7 @@ def upsert_request(record: dict, history_entry: Optional[dict] = None, actor: st
     """, (
         record["request_id"], record["service_name"], record["environment"],
         record["version"], record["requester"], record.get("notes",""),
+        1 if record.get("is_emergency") else 0,
         record["status"], record["created_at"], record.get("updated_at", now),
         record.get("approver"), record.get("approved_at"), record.get("approval_comment"),
         record.get("cancelled_by"), record.get("cancelled_at"),
@@ -399,6 +412,7 @@ class DeploymentRequest(BaseModel):
     version:      str
     requester:    str
     notes:        Optional[str] = ""
+    is_emergency: bool = False
 
     @field_validator("service_name")
     @classmethod
@@ -438,6 +452,12 @@ class DeploymentRequest(BaseModel):
         if v and len(v) > 512: raise ValueError("notes must be ≤ 512 characters")
         return v or ""
 
+    @model_validator(mode="after")
+    def emergency_requires_reason(self):
+        if self.is_emergency and not self.notes:
+            raise ValueError("Emergency requests require a mandatory reason in the notes field.")
+        return self
+
 
 class DeploymentRequestOut(BaseModel):
     request_id:       str
@@ -446,6 +466,7 @@ class DeploymentRequestOut(BaseModel):
     version:          str
     requester:        str
     notes:            str
+    is_emergency:     bool = False
     status:           str
     created_at:       str
     updated_at:       Optional[str] = None
@@ -550,6 +571,7 @@ def submit_request(request: Request, payload: DeploymentRequest):
         "version":           payload.version,
         "requester":         payload.requester,
         "notes":             payload.notes,
+        "is_emergency":      payload.is_emergency,
         "status":            "SUBMITTED",
         "created_at":        now,
         "updated_at":        now,
@@ -561,7 +583,7 @@ def submit_request(request: Request, payload: DeploymentRequest):
     record, hist = transition(record, "VALIDATING")
     upsert_request(record, hist)
 
-    # gRPC validation — includes landscape stage check
+    # gRPC validation — includes landscape stage check and emergency flag
     stub = get_grpc_stub()
     prior_approved = has_prior_stage_approval(payload.service_name, payload.version, payload.environment)
     try:
@@ -572,6 +594,7 @@ def submit_request(request: Request, payload: DeploymentRequest):
                 service_name=payload.service_name,
                 requested_at=now,
                 prior_stage_approved=prior_approved,
+                is_emergency=payload.is_emergency,
             ), timeout=5,
         )
     except grpc.RpcError as e:

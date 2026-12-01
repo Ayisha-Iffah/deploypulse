@@ -12,6 +12,7 @@ message ValidationRequest {
   string service_name        = 3;
   string requested_at        = 4;
   bool   prior_stage_approved = 5;  // true if the previous landscape stage is APPROVED
+  bool   is_emergency         = 6;  // true for SAP Emergency Change Management fast-track
 }
 
 message ValidationResponse {
