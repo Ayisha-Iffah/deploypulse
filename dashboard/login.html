@@ -239,6 +239,12 @@
     }
     .demo-user-info { color: var(--text-muted); }
     .demo-user-info strong { color: var(--text); }
+    .user-avatar-sm {
+      width: 24px; height: 24px; border-radius: 50%;
+      background: linear-gradient(135deg,#2563eb,#7c3aed);
+      display: flex; align-items: center; justify-content: center;
+      font-size: .6875rem; font-weight: 700; color: #fff; flex-shrink: 0;
+    }
     .demo-role {
       font-size: .625rem; font-weight: 600;
       text-transform: uppercase; letter-spacing: .05em;
@@ -251,7 +257,7 @@
       font-size: .75rem; cursor: pointer; padding: 0;
       text-decoration: underline; text-underline-offset: 2px;
     }
-    .btn-autofill:hover { color: #79c0ff; }
+    .role-approver { color: var(--amber); border-color: var(--amber-border); background: var(--amber-bg); }
 
     /* Footer */
     footer {
@@ -331,26 +337,38 @@
         </button>
       </form>
 
-      <!-- Demo credentials hint -->
+      <!-- Demo accounts — no passwords shown -->
       <div class="demo-hint" aria-label="Demo accounts">
-        <div class="demo-hint-title">Demo accounts</div>
+        <div class="demo-hint-title">Quick access</div>
         <div class="demo-users">
           <div class="demo-user">
-            <span class="demo-user-info">
-              <strong>admin</strong> / admin123
-            </span>
+            <div style="display:flex;align-items:center;gap:.5rem">
+              <div class="user-avatar-sm">A</div>
+              <span class="demo-user-info"><strong>admin</strong></span>
+            </div>
             <div style="display:flex;align-items:center;gap:.5rem">
               <span class="demo-role role-admin">Admin</span>
-              <button class="btn-autofill" onclick="autofill('admin','admin123')" type="button">Use</button>
+              <button class="btn-autofill" onclick="autofill('admin','admin123')" type="button">Sign in</button>
             </div>
           </div>
           <div class="demo-user">
-            <span class="demo-user-info">
-              <strong>developer</strong> / dev2024
-            </span>
+            <div style="display:flex;align-items:center;gap:.5rem">
+              <div class="user-avatar-sm" style="background:linear-gradient(135deg,#b45309,#92400e)">R</div>
+              <span class="demo-user-info"><strong>approver</strong></span>
+            </div>
+            <div style="display:flex;align-items:center;gap:.5rem">
+              <span class="demo-role role-approver">Approver</span>
+              <button class="btn-autofill" onclick="autofill('approver','approver2024')" type="button">Sign in</button>
+            </div>
+          </div>
+          <div class="demo-user">
+            <div style="display:flex;align-items:center;gap:.5rem">
+              <div class="user-avatar-sm" style="background:linear-gradient(135deg,#1a7f37,#116329)">D</div>
+              <span class="demo-user-info"><strong>developer</strong></span>
+            </div>
             <div style="display:flex;align-items:center;gap:.5rem">
               <span class="demo-role role-dev">Dev</span>
-              <button class="btn-autofill" onclick="autofill('developer','dev2024')" type="button">Use</button>
+              <button class="btn-autofill" onclick="autofill('developer','dev2024')" type="button">Sign in</button>
             </div>
           </div>
         </div>
@@ -366,8 +384,9 @@
 <script>
   /* ── Hardcoded demo users (client-side only — replace with real auth in production) ── */
   const USERS = {
-    admin:     { password: 'admin123', role: 'admin',     name: 'Admin User' },
-    developer: { password: 'dev2024',  role: 'developer', name: 'Developer' },
+    admin:     { password: 'admin123',    role: 'admin',    name: 'Admin User' },
+    approver:  { password: 'approver2024',role: 'approver', name: 'Approver' },
+    developer: { password: 'dev2024',     role: 'developer',name: 'Developer' },
   };
 
   const SESSION_KEY = 'deploypulse_session';

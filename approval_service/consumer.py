@@ -1,12 +1,13 @@
 import json
 import logging
 import os
+import sqlite3
+import threading
 import time
+from datetime import datetime, timezone
 
 import pika
-import requests as http
 
-# ── Structured logging ──────────────────────────────────────────────────────
 logging.basicConfig(
     level=logging.INFO,
     format='{"time":"%(asctime)s","level":"%(levelname)s","service":"approval_service","msg":"%(message)s"}',
@@ -14,103 +15,161 @@ logging.basicConfig(
 )
 log = logging.getLogger(__name__)
 
-RABBITMQ_URL        = os.getenv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/")
-REQUEST_SERVICE_URL = os.getenv("REQUEST_SERVICE_URL", "http://request_service:8001")
-AUTO_APPROVE_ENVS   = {"staging", "dev", "qa"}
-MAX_RETRIES         = 3  # nack after this many delivery attempts → goes to DLQ
+RABBITMQ_URL      = os.getenv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/")
+APPROVAL_DB_PATH  = os.getenv("APPROVAL_DB_PATH", "/app/data/approval.db")
+AUTO_APPROVE_ENVS = {"dev", "qa", "staging"}
+MAX_RETRIES       = 3
 
+# ── SQLite outbox ────────────────────────────────────────────────────────────
+def init_db():
+    conn = sqlite3.connect(APPROVAL_DB_PATH)
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.executescript("""
+        CREATE TABLE IF NOT EXISTS decisions (
+            request_id  TEXT PRIMARY KEY,
+            decision    TEXT NOT NULL,
+            reason      TEXT,
+            approver    TEXT DEFAULT 'system',
+            approved_at TEXT NOT NULL,
+            comment     TEXT
+        );
+        CREATE TABLE IF NOT EXISTS outbox (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            request_id  TEXT NOT NULL,
+            event_type  TEXT NOT NULL,
+            routing_key TEXT NOT NULL,
+            payload     TEXT NOT NULL,
+            published   INTEGER DEFAULT 0,
+            created_at  TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_outbox_unpub ON outbox (published, created_at);
+    """)
+    conn.commit()
+    conn.close()
 
-def _sync_status(request_id: str, status: str) -> None:
-    """Call back to Request Service to update the request status."""
-    url = f"{REQUEST_SERVICE_URL}/v1/requests/{request_id}/status"
+def write_decision_and_outbox(request_id: str, decision: str, reason: str,
+                               routing_key: str, payload: dict):
+    now  = datetime.now(timezone.utc).isoformat()
+    conn = sqlite3.connect(APPROVAL_DB_PATH)
+    conn.execute("PRAGMA journal_mode=WAL")
     try:
-        resp = http.patch(url, params={"status": status}, timeout=5)
-        resp.raise_for_status()
-        log.info(f"action=status_synced request_id={request_id} status={status}")
+        conn.execute(
+            "INSERT OR IGNORE INTO decisions (request_id, decision, reason, approved_at) VALUES (?,?,?,?)",
+            (request_id, decision, reason, now),
+        )
+        conn.execute(
+            "INSERT INTO outbox (request_id, event_type, routing_key, payload, created_at) VALUES (?,?,?,?,?)",
+            (request_id, decision, routing_key, json.dumps(payload), now),
+        )
+        conn.commit()
     except Exception as e:
-        log.error(f"action=status_sync_failed request_id={request_id} status={status} error={e}")
+        conn.rollback()
+        raise e
+    finally:
+        conn.close()
 
+# ── Outbox publisher background thread ──────────────────────────────────────
+def outbox_publisher():
+    while True:
+        time.sleep(2)
+        try:
+            conn = sqlite3.connect(APPROVAL_DB_PATH)
+            rows = conn.execute(
+                "SELECT id, routing_key, payload FROM outbox WHERE published=0 ORDER BY created_at LIMIT 50"
+            ).fetchall()
+            if rows:
+                params = pika.URLParameters(RABBITMQ_URL)
+                rmq    = pika.BlockingConnection(params)
+                ch     = rmq.channel()
+                ch.exchange_declare(exchange="deploypulse.events", exchange_type="topic", durable=True)
+                for row_id, routing_key, payload_json in rows:
+                    ch.basic_publish(
+                        exchange="deploypulse.events",
+                        routing_key=routing_key,
+                        body=payload_json,
+                        properties=pika.BasicProperties(delivery_mode=2),
+                    )
+                    conn.execute("UPDATE outbox SET published=1 WHERE id=?", (row_id,))
+                    conn.commit()
+                    log.info(f"action=outbox_published routing_key={routing_key} row_id={row_id}")
+                rmq.close()
+            conn.close()
+        except Exception as e:
+            log.error(f"action=outbox_error error={e}")
 
+# ── Queue declarations ───────────────────────────────────────────────────────
 def _declare_queues(ch):
-    """Declare queues. DLX applies only to approval_queue (owned here);
-    outgoing queues are declared plain to match their consuming services."""
-    ch.exchange_declare(exchange="deploypulse.dlx", exchange_type="direct", durable=True)
+    ch.exchange_declare(exchange="deploypulse.dlx",    exchange_type="direct", durable=True)
+    ch.exchange_declare(exchange="deploypulse.events", exchange_type="topic",  durable=True)
 
-    ch.queue_declare(queue="approval_queue.dlq", durable=True)
-    ch.queue_bind(queue="approval_queue.dlq", exchange="deploypulse.dlx", routing_key="approval_queue.dlq")
+    for q in ("approval_queue.dlq", "notification.events.dlq", "audit.events.dlq"):
+        ch.queue_declare(queue=q, durable=True)
+        ch.queue_bind(queue=q, exchange="deploypulse.dlx", routing_key=q)
 
     ch.queue_declare(
-        queue="approval_queue",
-        durable=True,
-        arguments={
-            "x-dead-letter-exchange":    "deploypulse.dlx",
-            "x-dead-letter-routing-key": "approval_queue.dlq",
-        },
+        queue="approval_queue", durable=True,
+        arguments={"x-dead-letter-exchange":    "deploypulse.dlx",
+                   "x-dead-letter-routing-key": "approval_queue.dlq"},
     )
 
-    # Declared plain — consumers (notification/audit services) own these queues
-    ch.queue_declare(queue="notification_queue", durable=True)
-    ch.queue_declare(queue="audit_queue", durable=True)
+    for queue_name, dlq_key in [
+        ("notification.events", "notification.events.dlq"),
+        ("audit.events",        "audit.events.dlq"),
+    ]:
+        ch.queue_declare(
+            queue=queue_name, durable=True,
+            arguments={"x-dead-letter-exchange":    "deploypulse.dlx",
+                       "x-dead-letter-routing-key": dlq_key},
+        )
+        ch.queue_bind(queue=queue_name, exchange="deploypulse.events", routing_key="deployment.*")
 
-
+# ── Message processing ───────────────────────────────────────────────────────
 def process(ch, method, properties, body):
-    delivery_count = (properties.headers or {}).get("x-delivery-count", 0) if properties.headers else 0
+    headers        = (properties.headers or {}) if properties else {}
+    delivery_count = int(headers.get("x-delivery-count", 0))
 
     try:
-        record    = json.loads(body)
-        env       = record.get("environment", "").lower()
-        service   = record.get("service_name", "")
-        requester = record.get("requester", "")
+        record      = json.loads(body)
+        request_id  = record.get("request_id", "unknown")
+        environment = record.get("environment", "").lower()
 
-        approved = env in AUTO_APPROVE_ENVS
-        decision = "APPROVED" if approved else "REJECTED_APPROVAL"
-        reason   = (
-            "Auto-approved for non-production environment."
-            if approved
-            else f"Production deployments require manual approval. Auto-rejected for '{env}'."
-        )
+        if environment in AUTO_APPROVE_ENVS:
+            decision    = "APPROVED"
+            reason      = "Auto-approved for non-production environment."
+            routing_key = "deployment.approved"
+        else:
+            decision    = "PENDING_MANUAL_APPROVAL"
+            reason      = "Production deployments require manual approval. Request queued for review."
+            routing_key = "deployment.pending_manual_approval"
 
         outcome = {
-            "request_id":   record["request_id"],
-            "service_name": service,
-            "environment":  env,
+            "request_id":   request_id,
+            "service_name": record.get("service_name"),
+            "environment":  environment,
             "version":      record.get("version"),
-            "requester":    requester,
+            "requester":    record.get("requester"),
             "decision":     decision,
             "reason":       reason,
         }
 
-        log.info(
-            f"action=decision request_id={record['request_id']} "
-            f"decision={decision} env={env} service={service}"
-        )
-
-        # Sync status back to Request Service so dashboard reflects outcome
-        _sync_status(record["request_id"], decision)
-
-        # Publish to notification and audit queues
-        out_ch = ch.connection.channel()
-        for queue in ("notification_queue", "audit_queue"):
-            out_ch.basic_publish(
-                exchange="",
-                routing_key=queue,
-                body=json.dumps(outcome),
-                properties=pika.BasicProperties(delivery_mode=2),
-            )
-        out_ch.close()
-
+        write_decision_and_outbox(request_id, decision, reason, routing_key, outcome)
         ch.basic_ack(delivery_tag=method.delivery_tag)
+        log.info(f"action=decision_recorded request_id={request_id} decision={decision}")
 
     except Exception as e:
         log.error(f"action=process_error error={e} delivery_count={delivery_count}")
-        # Nack without requeue after MAX_RETRIES — goes to DLQ
-        requeue = delivery_count < MAX_RETRIES
-        ch.basic_nack(delivery_tag=method.delivery_tag, requeue=requeue)
-        if not requeue:
-            log.error(f"action=sent_to_dlq error={e}")
+        if delivery_count < MAX_RETRIES:
+            ch.basic_nack(delivery_tag=method.delivery_tag, requeue=True)
+        else:
+            log.warning("action=max_retries_exceeded sending_to_dlq")
+            ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
 
-
+# ── Main ─────────────────────────────────────────────────────────────────────
 def main():
+    init_db()
+    threading.Thread(target=outbox_publisher, daemon=True).start()
+    log.info("action=startup db_path=%s", APPROVAL_DB_PATH)
+
     while True:
         try:
             params = pika.URLParameters(RABBITMQ_URL)
@@ -119,109 +178,11 @@ def main():
             _declare_queues(ch)
             ch.basic_qos(prefetch_count=1)
             ch.basic_consume(queue="approval_queue", on_message_callback=process)
-            log.info("Waiting for messages on approval_queue")
+            log.info("action=consuming queue=approval_queue")
             ch.start_consuming()
         except Exception as e:
-            log.error(f"action=connection_error error={e} retry_in=5s")
+            log.error(f"action=connection_lost error={e} retrying_in=5s")
             time.sleep(5)
-
-
-if __name__ == "__main__":
-    main()
-
-
-
-def _declare_queues(ch):
-    """Declare queues. DLX applies only to approval_queue (owned here);
-    outgoing queues are declared plain to match their consuming services."""
-    ch.exchange_declare(exchange="deploypulse.dlx", exchange_type="direct", durable=True)
-
-    ch.queue_declare(queue="approval_queue.dlq", durable=True)
-    ch.queue_bind(queue="approval_queue.dlq", exchange="deploypulse.dlx", routing_key="approval_queue.dlq")
-
-    ch.queue_declare(
-        queue="approval_queue",
-        durable=True,
-        arguments={
-            "x-dead-letter-exchange":    "deploypulse.dlx",
-            "x-dead-letter-routing-key": "approval_queue.dlq",
-        },
-    )
-
-    # Declared plain — consumers (notification/audit services) own these queues
-    ch.queue_declare(queue="notification_queue", durable=True)
-    ch.queue_declare(queue="audit_queue", durable=True)
-
-
-def process(ch, method, properties, body):
-    delivery_count = (properties.headers or {}).get("x-delivery-count", 0) if properties.headers else 0
-
-    try:
-        record   = json.loads(body)
-        env      = record.get("environment", "").lower()
-        service  = record.get("service_name", "")
-        requester = record.get("requester", "")
-
-        approved = env in AUTO_APPROVE_ENVS
-        decision = "APPROVED" if approved else "REJECTED_APPROVAL"
-        reason   = (
-            "Auto-approved for non-production environment."
-            if approved
-            else f"Production deployments require manual approval. Auto-rejected for '{env}'."
-        )
-
-        outcome = {
-            "request_id":   record["request_id"],
-            "service_name": service,
-            "environment":  env,
-            "version":      record.get("version"),
-            "requester":    requester,
-            "decision":     decision,
-            "reason":       reason,
-        }
-
-        log.info(
-            f"action=decision request_id={record['request_id']} "
-            f"decision={decision} env={env} service={service}"
-        )
-
-        # Reuse the same connection for publishing (use a fresh channel)
-        out_ch = ch.connection.channel()
-        for queue in ("notification_queue", "audit_queue"):
-            out_ch.basic_publish(
-                exchange="",
-                routing_key=queue,
-                body=json.dumps(outcome),
-                properties=pika.BasicProperties(delivery_mode=2),
-            )
-        out_ch.close()
-
-        ch.basic_ack(delivery_tag=method.delivery_tag)
-
-    except Exception as e:
-        log.error(f"action=process_error error={e} delivery_count={delivery_count}")
-        # Nack without requeue after MAX_RETRIES — goes to DLQ
-        requeue = delivery_count < MAX_RETRIES
-        ch.basic_nack(delivery_tag=method.delivery_tag, requeue=requeue)
-        if not requeue:
-            log.error(f"action=sent_to_dlq error={e}")
-
-
-def main():
-    while True:
-        try:
-            params = pika.URLParameters(RABBITMQ_URL)
-            conn   = pika.BlockingConnection(params)
-            ch     = conn.channel()
-            _declare_queues(ch)
-            ch.basic_qos(prefetch_count=1)
-            ch.basic_consume(queue="approval_queue", on_message_callback=process)
-            log.info("Waiting for messages on approval_queue")
-            ch.start_consuming()
-        except Exception as e:
-            log.error(f"action=connection_error error={e} retry_in=5s")
-            time.sleep(5)
-
 
 if __name__ == "__main__":
     main()

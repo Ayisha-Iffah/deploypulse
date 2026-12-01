@@ -45,6 +45,11 @@ services:
       VALIDATION_HOST:  validation_service
       VALIDATION_PORT:  "50051"
       RATE_LIMIT:       ${RATE_LIMIT:-30/minute}
+      DB_PATH:          /app/data/requests.db
+      FREEZE_WINDOWS:   ${FREEZE_WINDOWS:-22-24,0-4}
+      CONFLICT_SERVICES: ${CONFLICT_SERVICES:-payment-service}
+    volumes:
+      - request_data:/app/data
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -62,12 +67,12 @@ services:
     build: ./approval_service
     restart: unless-stopped
     environment:
-      RABBITMQ_URL:        amqp://${RABBITMQ_USER:-deploypulse}:${RABBITMQ_PASS:-deploypulse_secret}@rabbitmq:5672/
-      REQUEST_SERVICE_URL: http://request_service:8001
+      RABBITMQ_URL:     amqp://${RABBITMQ_USER:-deploypulse}:${RABBITMQ_PASS:-deploypulse_secret}@rabbitmq:5672/
+      APPROVAL_DB_PATH: /app/data/approval.db
+    volumes:
+      - approval_data:/app/data
     depends_on:
       rabbitmq:
-        condition: service_healthy
-      request_service:
         condition: service_healthy
 
   notification_service:
@@ -95,10 +100,12 @@ services:
     build: ./dashboard
     restart: unless-stopped
     ports:
-      - "8090:80"
+      - "8080:80"
     depends_on:
       request_service:
         condition: service_healthy
 
 volumes:
   audit_data:
+  request_data:
+  approval_data:

@@ -22,11 +22,11 @@ def make_decision(environment: str):
     """Replicate the approval logic from consumer.py."""
     env      = environment.lower()
     approved = env in AUTO_APPROVE_ENVS
-    decision = "APPROVED" if approved else "REJECTED_APPROVAL"
+    decision = "APPROVED" if approved else "PENDING_MANUAL_APPROVAL"
     reason   = (
         "Auto-approved for non-production environment."
         if approved
-        else f"Production deployments require manual approval. Auto-rejected for '{env}'."
+        else f"Production deployments require manual approval. Request queued for review."
     )
     return decision, reason
 
@@ -39,15 +39,15 @@ def test_non_prod_auto_approved(env):
 
 
 @pytest.mark.parametrize("env", ["production", "PRODUCTION", "Production"])
-def test_production_rejected(env):
+def test_production_pending_manual_approval(env):
     decision, reason = make_decision(env)
-    assert decision == "REJECTED_APPROVAL"
+    assert decision == "PENDING_MANUAL_APPROVAL"
     assert "manual approval" in reason.lower()
 
 
-def test_unknown_env_rejected():
+def test_unknown_env_pending_manual_approval():
     decision, _ = make_decision("sandbox")
-    assert decision == "REJECTED_APPROVAL"
+    assert decision == "PENDING_MANUAL_APPROVAL"
 
 
 def test_outcome_message_shape():
@@ -67,7 +67,7 @@ def test_outcome_message_shape():
         "environment":  env,
         "version":      record.get("version"),
         "requester":    record["requester"],
-        "decision":     "APPROVED" if approved else "REJECTED_APPROVAL",
+        "decision":     "APPROVED" if approved else "PENDING_MANUAL_APPROVAL",
         "reason":       "Auto-approved for non-production environment.",
     }
     for key in ("request_id", "service_name", "environment", "version", "requester", "decision", "reason"):

@@ -21,7 +21,7 @@ MAX_RETRIES  = 3
 
 def get_db():
     conn = sqlite3.connect(DB_PATH)
-    conn.execute("PRAGMA journal_mode=WAL")  # concurrent read/write
+    conn.execute("PRAGMA journal_mode=WAL")
     conn.execute(
         """CREATE TABLE IF NOT EXISTS audit_log (
             id           INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -32,10 +32,11 @@ def get_db():
             requester    TEXT,
             decision     TEXT,
             reason       TEXT,
+            approver     TEXT,
+            event_type   TEXT,
             timestamp    TEXT NOT NULL
         )"""
     )
-    # Indexes for query performance (H7 fix)
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_request_id ON audit_log (request_id)")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_timestamp   ON audit_log (timestamp)")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_environment ON audit_log (environment)")
@@ -52,11 +53,11 @@ def process(ch, method, properties, body):
 
         conn = get_db()
         try:
-            # INSERT OR IGNORE = idempotency: duplicate request_id silently skipped (C5 fix)
             conn.execute(
                 """INSERT OR IGNORE INTO audit_log
-                   (request_id, service_name, environment, version, requester, decision, reason, timestamp)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                   (request_id, service_name, environment, version, requester,
+                    decision, reason, approver, event_type, timestamp)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     request_id,
                     outcome.get("service_name"),
@@ -65,6 +66,8 @@ def process(ch, method, properties, body):
                     outcome.get("requester"),
                     outcome.get("decision"),
                     outcome.get("reason"),
+                    outcome.get("approver"),
+                    outcome.get("decision"),
                     now,
                 ),
             )
@@ -90,10 +93,21 @@ def main():
             params = pika.URLParameters(RABBITMQ_URL)
             conn   = pika.BlockingConnection(params)
             ch     = conn.channel()
-            ch.queue_declare(queue="audit_queue", durable=True)
+            ch.exchange_declare(exchange="deploypulse.events", exchange_type="topic", durable=True)
+            ch.exchange_declare(exchange="deploypulse.dlx",    exchange_type="direct", durable=True)
+            ch.queue_declare(queue="audit.events.dlq", durable=True)
+            ch.queue_bind(queue="audit.events.dlq", exchange="deploypulse.dlx",
+                          routing_key="audit.events.dlq")
+            ch.queue_declare(
+                queue="audit.events", durable=True,
+                arguments={"x-dead-letter-exchange":    "deploypulse.dlx",
+                           "x-dead-letter-routing-key": "audit.events.dlq"},
+            )
+            ch.queue_bind(queue="audit.events", exchange="deploypulse.events",
+                          routing_key="deployment.*")
             ch.basic_qos(prefetch_count=1)
-            ch.basic_consume(queue="audit_queue", on_message_callback=process)
-            log.info("Waiting for messages on audit_queue")
+            ch.basic_consume(queue="audit.events", on_message_callback=process)
+            log.info("action=consuming queue=audit.events")
             ch.start_consuming()
         except Exception as e:
             log.error(f"action=connection_error error={e} retry_in=5s")

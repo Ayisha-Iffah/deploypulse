@@ -45,10 +45,22 @@ def main():
             params = pika.URLParameters(RABBITMQ_URL)
             conn   = pika.BlockingConnection(params)
             ch     = conn.channel()
-            ch.queue_declare(queue="notification_queue", durable=True)
+            # Bind to topic exchange — independent copy of every deployment event
+            ch.exchange_declare(exchange="deploypulse.events", exchange_type="topic", durable=True)
+            ch.exchange_declare(exchange="deploypulse.dlx",    exchange_type="direct", durable=True)
+            ch.queue_declare(queue="notification.events.dlq", durable=True)
+            ch.queue_bind(queue="notification.events.dlq", exchange="deploypulse.dlx",
+                          routing_key="notification.events.dlq")
+            ch.queue_declare(
+                queue="notification.events", durable=True,
+                arguments={"x-dead-letter-exchange":    "deploypulse.dlx",
+                           "x-dead-letter-routing-key": "notification.events.dlq"},
+            )
+            ch.queue_bind(queue="notification.events", exchange="deploypulse.events",
+                          routing_key="deployment.*")
             ch.basic_qos(prefetch_count=1)
-            ch.basic_consume(queue="notification_queue", on_message_callback=process)
-            log.info("Waiting for messages on notification_queue")
+            ch.basic_consume(queue="notification.events", on_message_callback=process)
+            log.info("action=consuming queue=notification.events")
             ch.start_consuming()
         except Exception as e:
             log.error(f"action=connection_error error={e} retry_in=5s")

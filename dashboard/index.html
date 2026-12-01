@@ -62,13 +62,14 @@
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 3px; }
 
-    /* ─── Spinner keyframe (fix: defined here, not inline) ─── */
-    @keyframes spin { to { transform: rotate(360deg); } }
-    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+    /* ─── Keyframes ─── */
+    @keyframes spin    { to { transform: rotate(360deg); } }
+    @keyframes pulse   { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
     @keyframes shimmer {
       0%   { background-position: -600px 0; }
       100% { background-position:  600px 0; }
     }
+    @keyframes blink   { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
     .spinning { animation: spin .7s linear infinite; display: inline-block; }
 
     /* ─── Header ─── */
@@ -113,6 +114,31 @@
     .pill-warn { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
     .pill-err  { background: var(--red-bg);   color: var(--red);   border-color: var(--red-border); }
 
+    /* ─── Tab bar ─── */
+    .tab-bar {
+      display: flex; align-items: center; gap: .25rem;
+      padding: .625rem 0;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.25rem;
+    }
+    .tab {
+      padding: .375rem .875rem;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius);
+      color: var(--text-muted); font-size: .8125rem; font-weight: 500;
+      cursor: pointer; transition: all .15s;
+      white-space: nowrap;
+    }
+    .tab:hover { color: var(--text); border-color: var(--border); }
+    .tab[aria-pressed="true"],
+    .tab.active {
+      background: var(--blue-bg);
+      border-color: var(--blue-border);
+      color: var(--blue);
+      font-weight: 600;
+    }
+
     /* ─── Page layout ─── */
     .page { max-width: 1360px; margin: 0 auto; padding: 1.5rem 1.5rem 4rem; }
 
@@ -133,7 +159,6 @@
       position: relative;
     }
     .stage:last-child { border-right: none; }
-    /* chevron using border trick — reliable across browsers */
     .stage:not(:last-child)::after {
       content: '';
       position: absolute; right: -7px; top: 50%;
@@ -376,8 +401,15 @@
     .detail-inner {
       background: var(--bg); border: 1px solid var(--border);
       border-radius: var(--radius); padding: .75rem 1rem;
+    }
+    .detail-grid {
       display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
       gap: .625rem;
+    }
+    .detail-actions {
+      margin-top: .75rem; padding-top: .75rem;
+      border-top: 1px solid var(--border);
+      display: flex; align-items: center; gap: .5rem; flex-wrap: wrap;
     }
     .dkv { display: flex; flex-direction: column; gap: .2rem; }
     .dk { font-size: .625rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--text-dim); }
@@ -405,9 +437,14 @@
       text-transform: uppercase; letter-spacing: .04em; white-space: nowrap;
     }
     .badge svg { flex-shrink: 0; }
-    .b-approved { background: var(--green-bg);  color: #3fb950; border-color: var(--green-border); }
-    .b-pending  { background: var(--amber-bg);  color: var(--amber); border-color: var(--amber-border); }
-    .b-rejected { background: var(--red-bg);    color: #f85149; border-color: var(--red-border); }
+    .b-approved   { background: var(--green-bg);  color: #3fb950; border-color: var(--green-border); }
+    .b-pending    { background: var(--amber-bg);  color: var(--amber); border-color: var(--amber-border); }
+    .b-rejected   { background: var(--red-bg);    color: #f85149; border-color: var(--red-border); }
+    .b-submitted  { background: var(--surface-hi); color: var(--text-muted); border-color: var(--border-hi); }
+    .b-deploying  { background: var(--blue-bg);   color: var(--blue); border-color: var(--blue-border); animation: blink 1.4s ease-in-out infinite; }
+    .b-validating { background: var(--blue-bg);   color: var(--blue); border-color: var(--blue-border); animation: blink 1.4s ease-in-out infinite; }
+    .b-completed  { background: var(--green-bg);  color: #3fb950; border-color: var(--green-border); font-weight: 700; }
+    .b-cancelled  { background: var(--surface-hi); color: var(--text-dim); border-color: var(--border); }
 
     .mono { font-family: ui-monospace, monospace; font-size: .75rem; color: var(--text-muted); }
     .svc  { font-weight: 600; color: var(--text); }
@@ -492,6 +529,97 @@
     }
     .user-dd-btn:hover { background: var(--red-bg); }
 
+    /* ─── Approver / Admin action buttons ─── */
+    .btn-approve {
+      padding: .3125rem .75rem; border-radius: var(--radius);
+      background: var(--green-bg); border: 1px solid var(--green-border);
+      color: var(--green); font-size: .75rem; font-weight: 600;
+      cursor: pointer; transition: background .15s;
+      font-family: inherit;
+    }
+    .btn-approve:hover { background: rgba(63,185,80,.18); }
+
+    .btn-reject {
+      padding: .3125rem .75rem; border-radius: var(--radius);
+      background: var(--red-bg); border: 1px solid var(--red-border);
+      color: var(--red); font-size: .75rem; font-weight: 600;
+      cursor: pointer; transition: background .15s;
+      font-family: inherit;
+    }
+    .btn-reject:hover { background: rgba(248,81,73,.18); }
+
+    .btn-cancel {
+      padding: .3125rem .75rem; border-radius: var(--radius);
+      background: transparent; border: 1px solid var(--red-border);
+      color: var(--red); font-size: .75rem; font-weight: 600;
+      cursor: pointer; transition: background .15s;
+      font-family: inherit;
+    }
+    .btn-cancel:hover { background: var(--red-bg); }
+
+    .btn-sm {
+      padding: .25rem .625rem; border-radius: var(--radius);
+      background: transparent; border: 1px solid var(--border);
+      color: var(--text-muted); font-size: .6875rem; font-weight: 600;
+      cursor: pointer; transition: all .15s; font-family: inherit;
+    }
+    .btn-sm:hover { border-color: var(--border-hi); color: var(--text); }
+    .btn-sm.danger {
+      border-color: var(--red-border); color: var(--red);
+    }
+    .btn-sm.danger:hover { background: var(--red-bg); }
+
+    /* ─── Approver / Admin panels ─── */
+    .panel-section { margin-bottom: 1.25rem; }
+
+    .admin-section {
+      margin-bottom: 1.5rem;
+    }
+    .admin-section-title {
+      font-size: .6875rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .07em;
+      color: var(--text-muted);
+      margin-bottom: .75rem;
+      padding-bottom: .5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .admin-form {
+      display: flex; align-items: flex-end; gap: .5rem; flex-wrap: wrap;
+      margin-top: .75rem;
+    }
+    .admin-form .fgroup { margin-top: 0; min-width: 120px; flex: 1; }
+    .admin-form input { padding: .4375rem .625rem; font-size: .8125rem; }
+    .admin-form .btn-sm-primary {
+      padding: .4375rem .875rem; border-radius: var(--radius);
+      background: #1f6feb; border: 1px solid rgba(240,246,252,.1);
+      color: #fff; font-size: .8125rem; font-weight: 600;
+      cursor: pointer; font-family: inherit; white-space: nowrap;
+      transition: background .15s;
+    }
+    .admin-form .btn-sm-primary:hover { background: #388bfd; }
+
+    /* ─── Timeline ─── */
+    .timeline {
+      margin-top: .875rem; padding-top: .75rem;
+      border-top: 1px solid var(--border);
+    }
+    .timeline-title {
+      font-size: .625rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .07em; color: var(--text-dim); margin-bottom: .625rem;
+    }
+    .tl-list { list-style: none; display: flex; flex-direction: column; gap: .375rem; }
+    .tl-item {
+      display: flex; align-items: flex-start; gap: .5rem;
+      font-size: .75rem;
+    }
+    .tl-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--blue); flex-shrink: 0;
+      margin-top: .2rem;
+    }
+    .tl-text { color: var(--text); line-height: 1.4; }
+    .tl-text .tl-meta { color: var(--text-dim); margin-left: .25rem; font-size: .6875rem; }
+
     /* ─── Responsive ─── */
     @media (max-width: 1024px) {
       .main-grid { grid-template-columns: 1fr; }
@@ -559,179 +687,251 @@
         <div class="stage-desc">total requests</div>
       </div>
       <div class="stage" data-color="purple" role="listitem">
-        <div class="stage-lbl">Passed Validation</div>
-        <div class="stage-val" id="pValidated" aria-label="Passed validation">—</div>
-        <div class="stage-desc">freeze &amp; conflict checks</div>
+        <div class="stage-lbl">Validating</div>
+        <div class="stage-val" id="pValidated" aria-label="Validating or pending">—</div>
+        <div class="stage-desc">in-flight checks</div>
       </div>
       <div class="stage" data-color="amber" role="listitem">
-        <div class="stage-lbl">Pending Approval</div>
-        <div class="stage-val" id="pPending" aria-label="Pending approval">—</div>
-        <div class="stage-desc">awaiting decision</div>
+        <div class="stage-lbl">Approved</div>
+        <div class="stage-val" id="pPending" aria-label="Approved or deploying">—</div>
+        <div class="stage-desc">approved &amp; deploying</div>
       </div>
       <div class="stage" data-color="green" role="listitem">
-        <div class="stage-lbl">Approved</div>
-        <div class="stage-val" id="pApproved" aria-label="Approved">—</div>
-        <div class="stage-desc">ready to deploy</div>
+        <div class="stage-lbl">Completed</div>
+        <div class="stage-val" id="pApproved" aria-label="Completed">—</div>
+        <div class="stage-desc">deployments done</div>
       </div>
       <div class="stage" data-color="red" role="listitem">
-        <div class="stage-lbl">Rejected / Blocked</div>
-        <div class="stage-val" id="pRejected" aria-label="Rejected or blocked">—</div>
-        <div class="stage-desc">validation or approval</div>
+        <div class="stage-lbl">Rejected / Failed</div>
+        <div class="stage-val" id="pRejected" aria-label="Rejected or failed">—</div>
+        <div class="stage-desc">blocked or errored</div>
       </div>
     </div>
   </section>
 
-  <!-- ══ Main two-column ══ -->
-  <div class="main-grid">
+  <!-- ══ Tab bar ══ -->
+  <nav class="tab-bar" aria-label="Dashboard sections" id="tabBar">
+    <button class="tab active" aria-pressed="true"  onclick="switchTab('all',this)">All Requests</button>
+    <!-- Approver/Admin tabs injected by JS -->
+  </nav>
 
-    <!-- ── Submit form ── -->
-    <section aria-label="Submit deployment request">
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">New Deployment Request</h2>
+  <!-- ══ All Requests panel ══ -->
+  <div id="allPanel">
+    <!-- ── Main two-column ── -->
+    <div class="main-grid">
+
+      <!-- ── Submit form ── -->
+      <section aria-label="Submit deployment request">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">New Deployment Request</h2>
+          </div>
+          <div class="card-body">
+            <form id="reqForm" novalidate onsubmit="handleSubmit(event)">
+              <div class="fgrid-2">
+                <div class="fgroup">
+                  <label for="svcName">
+                    Service Name <span class="req-star" aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="svcName" name="service_name" type="text"
+                    placeholder="e.g. payment-service"
+                    autocomplete="off" autocorrect="off" spellcheck="false"
+                    aria-required="true" aria-describedby="svcErr"
+                  />
+                  <span class="field-err" id="svcErr" role="alert">Required</span>
+                </div>
+                <div class="fgroup">
+                  <label for="envSel">Environment <span class="req-star" aria-hidden="true">*</span></label>
+                  <select id="envSel" name="environment" aria-required="true" onchange="onEnvChange()">
+                    <option value="dev">dev</option>
+                    <option value="qa">qa</option>
+                    <option value="staging">staging</option>
+                    <option value="production">production</option>
+                  </select>
+                </div>
+              </div>
+              <div class="fgrid-2" style="margin-top:.75rem">
+                <div class="fgroup">
+                  <label for="version">
+                    Version <span class="req-star" aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="version" name="version" type="text"
+                    placeholder="e.g. v2.3.1"
+                    autocomplete="off" autocorrect="off" spellcheck="false"
+                    aria-required="true" aria-describedby="verErr"
+                  />
+                  <span class="field-err" id="verErr" role="alert">Required</span>
+                </div>
+                <div class="fgroup">
+                  <label for="requester">
+                    Requester <span class="req-star" aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="requester" name="requester" type="text"
+                    placeholder="e.g. ayisha.iffah"
+                    autocomplete="off" autocorrect="off" spellcheck="false"
+                    aria-required="true" aria-describedby="reqErr"
+                  />
+                  <span class="field-err" id="reqErr" role="alert">Required</span>
+                </div>
+              </div>
+              <div class="fgroup" style="margin-top:.75rem">
+                <label for="notes">
+                  Notes <span class="opt-label">(optional)</span>
+                </label>
+                <input
+                  id="notes" name="notes" type="text"
+                  placeholder="Brief description of this change"
+                  autocomplete="off"
+                />
+              </div>
+
+              <!-- Production warning: shown when production selected -->
+              <div class="prod-warn" id="prodWarn" role="alert" aria-live="polite">
+                <span class="prod-warn-icon" aria-hidden="true">⚠</span>
+                <span>
+                  <strong>Production environment selected.</strong>
+                  Production deployments require manual approval by an Approver.
+                </span>
+              </div>
+
+              <button class="btn-submit" id="submitBtn" type="submit">
+                Submit Request
+              </button>
+            </form>
+
+            <div class="alert" id="alertBox" role="alert" aria-live="assertive">
+              <span class="alert-icon" aria-hidden="true" id="alertIcon"></span>
+              <span id="alertMsg"></span>
+            </div>
+          </div>
         </div>
-        <div class="card-body">
-          <form id="reqForm" novalidate onsubmit="handleSubmit(event)">
-            <div class="fgrid-2">
-              <div class="fgroup">
-                <label for="svcName">
-                  Service Name <span class="req-star" aria-hidden="true">*</span>
-                </label>
-                <input
-                  id="svcName" name="service_name" type="text"
-                  placeholder="e.g. payment-service"
-                  autocomplete="off" autocorrect="off" spellcheck="false"
-                  aria-required="true" aria-describedby="svcErr"
-                />
-                <span class="field-err" id="svcErr" role="alert">Required</span>
-              </div>
-              <div class="fgroup">
-                <label for="envSel">Environment <span class="req-star" aria-hidden="true">*</span></label>
-                <select id="envSel" name="environment" aria-required="true" onchange="onEnvChange()">
-                  <option value="dev">dev</option>
-                  <option value="qa">qa</option>
-                  <option value="staging">staging</option>
-                  <option value="production">production</option>
-                </select>
-              </div>
-            </div>
-            <div class="fgrid-2" style="margin-top:.75rem">
-              <div class="fgroup">
-                <label for="version">
-                  Version <span class="req-star" aria-hidden="true">*</span>
-                </label>
-                <input
-                  id="version" name="version" type="text"
-                  placeholder="e.g. v2.3.1"
-                  autocomplete="off" autocorrect="off" spellcheck="false"
-                  aria-required="true" aria-describedby="verErr"
-                />
-                <span class="field-err" id="verErr" role="alert">Required</span>
-              </div>
-              <div class="fgroup">
-                <label for="requester">
-                  Requester <span class="req-star" aria-hidden="true">*</span>
-                </label>
-                <input
-                  id="requester" name="requester" type="text"
-                  placeholder="e.g. ayisha.iffah"
-                  autocomplete="off" autocorrect="off" spellcheck="false"
-                  aria-required="true" aria-describedby="reqErr"
-                />
-                <span class="field-err" id="reqErr" role="alert">Required</span>
-              </div>
-            </div>
-            <div class="fgroup" style="margin-top:.75rem">
-              <label for="notes">
-                Notes <span class="opt-label">(optional)</span>
-              </label>
-              <input
-                id="notes" name="notes" type="text"
-                placeholder="Brief description of this change"
-                autocomplete="off"
-              />
-            </div>
 
-            <!-- Production warning: shown when production selected -->
-            <div class="prod-warn" id="prodWarn" role="alert" aria-live="polite">
-              <span class="prod-warn-icon" aria-hidden="true">⚠</span>
-              <span>
-                <strong>Production environment selected.</strong>
-                Production deployments are automatically rejected — only dev, qa, and staging are auto-approved.
-              </span>
+        <!-- Flow steps -->
+        <div style="margin-top:.75rem; display:grid; grid-template-columns:1fr 1fr 1fr; gap:.5rem;">
+          <div class="card" style="overflow:visible">
+            <div style="padding:.625rem .75rem">
+              <div style="font-size:.6875rem; font-weight:600; color:var(--text-muted); margin-bottom:.2rem;">1 · Validation</div>
+              <div style="font-size:.75rem; color:var(--text-dim); line-height:1.4;">Freeze windows &amp; conflict locks checked via gRPC — instant pass/fail</div>
             </div>
+          </div>
+          <div class="card">
+            <div style="padding:.625rem .75rem">
+              <div style="font-size:.6875rem; font-weight:600; color:var(--text-muted); margin-bottom:.2rem;">2 · Approval</div>
+              <div style="font-size:.75rem; color:var(--text-dim); line-height:1.4;">Decision queued async via RabbitMQ — dev/qa/staging auto-approved</div>
+            </div>
+          </div>
+          <div class="card">
+            <div style="padding:.625rem .75rem">
+              <div style="font-size:.6875rem; font-weight:600; color:var(--text-muted); margin-bottom:.2rem;">3 · Audit</div>
+              <div style="font-size:.75rem; color:var(--text-dim); line-height:1.4;">Every decision written to the audit log with actor and timestamp</div>
+            </div>
+          </div>
+        </div>
+      </section>
 
-            <button class="btn-submit" id="submitBtn" type="submit">
-              Submit Request
-            </button>
+      <!-- ── Requests table ── -->
+      <section aria-label="Deployment requests" style="display:flex;flex-direction:column">
+        <div class="card" style="display:flex;flex-direction:column">
+          <div class="card-head" style="flex-wrap:wrap;gap:.5rem">
+            <h2 class="card-title">Deployment Requests</h2>
+            <div class="tbl-top">
+              <div class="tbl-search-wrap">
+                <span class="tbl-search-icon" aria-hidden="true">⌕</span>
+                <input
+                  class="tbl-search" type="search" id="searchBox"
+                  placeholder="Search service or requester…"
+                  aria-label="Search requests"
+                  oninput="onSearch()"
+                />
+              </div>
+              <div class="flt-group" role="group" aria-label="Filter by status">
+                <button class="flt flt-all"      aria-pressed="true"  onclick="setFilter('all',this)">All</button>
+                <button class="flt flt-approved" aria-pressed="false" onclick="setFilter('approved',this)">Approved</button>
+                <button class="flt flt-pending"  aria-pressed="false" onclick="setFilter('pending',this)">Pending</button>
+                <button class="flt flt-rejected" aria-pressed="false" onclick="setFilter('rejected',this)">Rejected</button>
+              </div>
+              <span id="lastUp" aria-live="polite"></span>
+              <button class="btn-icon" onclick="loadRequests()" aria-label="Refresh requests">
+                <span id="spinIcon" aria-hidden="true">↺</span> Refresh
+              </button>
+            </div>
+          </div>
+
+          <div id="tblRegion" class="tbl-wrap" aria-live="polite" aria-label="Requests table"></div>
+          <div id="pagBar" class="pagination" style="display:none" aria-label="Pagination">
+            <span id="pagInfo"></span>
+            <div class="pg-btns" id="pagBtns" role="list"></div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div><!-- /allPanel -->
+
+  <!-- ══ Approver panel ══ -->
+  <div id="approverPanel" style="display:none">
+    <div class="card panel-section">
+      <div class="card-head">
+        <h2 class="card-title">Requests Awaiting Manual Approval</h2>
+        <button class="btn-icon" onclick="loadApproverPanel()" aria-label="Refresh approver panel">
+          <span id="approverSpinIcon" aria-hidden="true">↺</span> Refresh
+        </button>
+      </div>
+      <div id="approverTblRegion" class="tbl-wrap" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- ══ Admin panel ══ -->
+  <div id="adminPanel" style="display:none">
+    <div class="card panel-section">
+      <div class="card-head">
+        <h2 class="card-title">Admin Controls</h2>
+      </div>
+      <div class="card-body">
+
+        <!-- Freeze Windows -->
+        <div class="admin-section">
+          <div class="admin-section-title">Freeze Windows</div>
+          <div id="freezeTblRegion" class="tbl-wrap" aria-live="polite"></div>
+          <form class="admin-form" onsubmit="addFreezeWindow(event)">
+            <div class="fgroup">
+              <label for="fwStartHour">Start Hour (0–23)</label>
+              <input id="fwStartHour" type="number" min="0" max="23" placeholder="0" required />
+            </div>
+            <div class="fgroup">
+              <label for="fwEndHour">End Hour (1–24)</label>
+              <input id="fwEndHour" type="number" min="1" max="24" placeholder="6" required />
+            </div>
+            <div class="fgroup" style="flex:2;min-width:180px">
+              <label for="fwDesc">Description</label>
+              <input id="fwDesc" type="text" placeholder="e.g. Nightly freeze" required />
+            </div>
+            <button type="submit" class="btn-sm-primary">Add Freeze Window</button>
           </form>
+        </div>
 
-          <div class="alert" id="alertBox" role="alert" aria-live="assertive">
-            <span class="alert-icon" aria-hidden="true" id="alertIcon"></span>
-            <span id="alertMsg"></span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Flow steps — now genuinely informative, not decorative -->
-      <div style="margin-top:.75rem; display:grid; grid-template-columns:1fr 1fr 1fr; gap:.5rem;">
-        <div class="card" style="overflow:visible">
-          <div style="padding:.625rem .75rem">
-            <div style="font-size:.6875rem; font-weight:600; color:var(--text-muted); margin-bottom:.2rem;">1 · Validation</div>
-            <div style="font-size:.75rem; color:var(--text-dim); line-height:1.4;">Freeze windows &amp; conflict locks checked via gRPC — instant pass/fail</div>
-          </div>
-        </div>
-        <div class="card">
-          <div style="padding:.625rem .75rem">
-            <div style="font-size:.6875rem; font-weight:600; color:var(--text-muted); margin-bottom:.2rem;">2 · Approval</div>
-            <div style="font-size:.75rem; color:var(--text-dim); line-height:1.4;">Decision queued async via RabbitMQ — dev/qa/staging auto-approved</div>
-          </div>
-        </div>
-        <div class="card">
-          <div style="padding:.625rem .75rem">
-            <div style="font-size:.6875rem; font-weight:600; color:var(--text-muted); margin-bottom:.2rem;">3 · Audit</div>
-            <div style="font-size:.75rem; color:var(--text-dim); line-height:1.4;">Every decision written to the audit log with actor and timestamp</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ── Requests table ── -->
-    <section aria-label="Deployment requests" style="display:flex;flex-direction:column">
-      <div class="card" style="display:flex;flex-direction:column">
-        <div class="card-head" style="flex-wrap:wrap;gap:.5rem">
-          <h2 class="card-title">Deployment Requests</h2>
-          <div class="tbl-top">
-            <div class="tbl-search-wrap">
-              <span class="tbl-search-icon" aria-hidden="true">⌕</span>
-              <input
-                class="tbl-search" type="search" id="searchBox"
-                placeholder="Search service or requester…"
-                aria-label="Search requests"
-                oninput="onSearch()"
-              />
+        <!-- Service Locks -->
+        <div class="admin-section">
+          <div class="admin-section-title">Service Locks</div>
+          <div id="locksTblRegion" class="tbl-wrap" aria-live="polite"></div>
+          <form class="admin-form" onsubmit="addServiceLock(event)">
+            <div class="fgroup">
+              <label for="lockSvc">Service Name</label>
+              <input id="lockSvc" type="text" placeholder="payment-service" required />
             </div>
-            <div class="flt-group" role="group" aria-label="Filter by status">
-              <button class="flt flt-all"      aria-pressed="true"  onclick="setFilter('all',this)">All</button>
-              <button class="flt flt-approved" aria-pressed="false" onclick="setFilter('approved',this)">Approved</button>
-              <button class="flt flt-pending"  aria-pressed="false" onclick="setFilter('pending',this)">Pending</button>
-              <button class="flt flt-rejected" aria-pressed="false" onclick="setFilter('rejected',this)">Rejected</button>
+            <div class="fgroup" style="flex:2;min-width:180px">
+              <label for="lockReason">Reason</label>
+              <input id="lockReason" type="text" placeholder="e.g. Hotfix in progress" required />
             </div>
-            <span id="lastUp" aria-live="polite"></span>
-            <button class="btn-icon" onclick="loadRequests()" aria-label="Refresh requests">
-              <span id="spinIcon" aria-hidden="true">↺</span> Refresh
-            </button>
-          </div>
+            <button type="submit" class="btn-sm-primary">Add Lock</button>
+          </form>
         </div>
 
-        <div id="tblRegion" class="tbl-wrap" aria-live="polite" aria-label="Requests table"></div>
-        <div id="pagBar" class="pagination" style="display:none" aria-label="Pagination">
-          <span id="pagInfo"></span>
-          <div class="pg-btns" id="pagBtns" role="list"></div>
-        </div>
       </div>
-    </section>
-
+    </div>
   </div>
 
 </main>
@@ -804,6 +1004,60 @@
   let sortDir      = 'desc';
   let isFirstLoad  = true;
   let submitting   = false;
+  let activeTab    = 'all';
+
+  /* ════════════════════════════════════════
+     API headers helper
+  ════════════════════════════════════════ */
+  function apiHeaders() {
+    return {
+      'Content-Type': 'application/json',
+      'X-DP-User':    (_session && _session.username) || '',
+      'X-DP-Role':    (_session && _session.role)     || '',
+    };
+  }
+
+  /* ════════════════════════════════════════
+     Tab bar — build role-based tabs on boot
+  ════════════════════════════════════════ */
+  (function buildTabs() {
+    const bar  = document.getElementById('tabBar');
+    const role = (_session && _session.role) || '';
+    if (role === 'approver' || role === 'admin') {
+      const btn = document.createElement('button');
+      btn.className = 'tab';
+      btn.setAttribute('aria-pressed', 'false');
+      btn.textContent = 'Pending Approval';
+      btn.onclick = function() { switchTab('pending', this); };
+      bar.appendChild(btn);
+    }
+    if (role === 'admin') {
+      const btn = document.createElement('button');
+      btn.className = 'tab';
+      btn.setAttribute('aria-pressed', 'false');
+      btn.textContent = 'Admin';
+      btn.onclick = function() { switchTab('admin', this); };
+      bar.appendChild(btn);
+    }
+  })();
+
+  function switchTab(tab, btn) {
+    activeTab = tab;
+    /* Toggle aria-pressed on all tabs */
+    document.querySelectorAll('.tab-bar .tab').forEach(b => {
+      b.setAttribute('aria-pressed', 'false');
+      b.classList.remove('active');
+    });
+    btn.setAttribute('aria-pressed', 'true');
+    btn.classList.add('active');
+
+    document.getElementById('allPanel').style.display      = tab === 'all'     ? '' : 'none';
+    document.getElementById('approverPanel').style.display = tab === 'pending' ? '' : 'none';
+    document.getElementById('adminPanel').style.display    = tab === 'admin'   ? '' : 'none';
+
+    if (tab === 'pending') loadApproverPanel();
+    if (tab === 'admin')   loadAdminPanel();
+  }
 
   /* ════════════════════════════════════════
      Environment select feedback
@@ -845,7 +1099,6 @@
     const v2 = validateField('version',   'verErr');
     const v3 = validateField('requester', 'reqErr');
     if (!v1 || !v2 || !v3) {
-      /* Focus first invalid field */
       if (!v1) document.getElementById('svcName').focus();
       else if (!v2) document.getElementById('version').focus();
       else document.getElementById('requester').focus();
@@ -867,9 +1120,9 @@
     hideAlert();
 
     try {
-      const res = await fetchWithTimeout(`${API}/requests`, {
+      const res = await fetchWithTimeout(`${API}/v1/requests`, {
         method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: apiHeaders(),
         body:    JSON.stringify(payload),
       }, 8000);
 
@@ -886,7 +1139,7 @@
         showAlert('err', '✕', data.detail || `Submission failed (HTTP ${res.status}).`);
       }
     } catch (err) {
-      if (err.name === 'TimeoutError') {
+      if (err.name === 'TimeoutError' || err.name === 'AbortError') {
         showAlert('err', '✕', 'Request timed out — the service may be overloaded. Try again.');
       } else {
         showAlert('err', '✕', `Cannot reach Request Service — is Docker Compose running? (${err.message})`);
@@ -939,29 +1192,67 @@
 
   function statusBadge(status) {
     const s = (status || '').toUpperCase();
-    if (s.includes('APPROVED')) return `<span class="badge b-approved" title="${escHtml(status)}">
-      <svg width="6" height="6" viewBox="0 0 6 6" aria-hidden="true"><circle cx="3" cy="3" r="3" fill="currentColor"/></svg>Approved</span>`;
-    if (s.includes('PENDING'))  return `<span class="badge b-pending" title="${escHtml(status)}">
-      <svg width="6" height="6" viewBox="0 0 6 6" aria-hidden="true"><circle cx="3" cy="3" r="3" fill="currentColor"/></svg>Pending</span>`;
-    return `<span class="badge b-rejected" title="${escHtml(status)}">
-      <svg width="6" height="6" viewBox="0 0 6 6" aria-hidden="true"><circle cx="3" cy="3" r="3" fill="currentColor"/></svg>Rejected</span>`;
+    const dot = `<svg width="6" height="6" viewBox="0 0 6 6" aria-hidden="true"><circle cx="3" cy="3" r="3" fill="currentColor"/></svg>`;
+
+    if (s === 'SUBMITTED')
+      return `<span class="badge b-submitted" title="${escHtml(status)}">${dot}Submitted</span>`;
+    if (s === 'VALIDATING')
+      return `<span class="badge b-validating" title="${escHtml(status)}">${dot}Validating…</span>`;
+    if (s === 'VALIDATION_FAILED')
+      return `<span class="badge b-rejected" title="${escHtml(status)}">${dot}Validation Failed</span>`;
+    if (s === 'PENDING_MANUAL_APPROVAL')
+      return `<span class="badge b-pending" title="${escHtml(status)}">${dot}Manual Review</span>`;
+    if (s === 'PENDING_APPROVAL' || s === 'PENDING')
+      return `<span class="badge b-pending" title="${escHtml(status)}">${dot}Pending</span>`;
+    if (s === 'APPROVED')
+      return `<span class="badge b-approved" title="${escHtml(status)}">${dot}Approved</span>`;
+    if (s === 'REJECTED')
+      return `<span class="badge b-rejected" title="${escHtml(status)}">${dot}Rejected</span>`;
+    if (s === 'DEPLOYING')
+      return `<span class="badge b-deploying" title="${escHtml(status)}">${dot}Deploying…</span>`;
+    if (s === 'COMPLETED')
+      return `<span class="badge b-completed" title="${escHtml(status)}">${dot}Completed</span>`;
+    if (s === 'DEPLOYMENT_FAILED')
+      return `<span class="badge b-rejected" title="${escHtml(status)}">${dot}Deploy Failed</span>`;
+    if (s === 'CANCELLED')
+      return `<span class="badge b-cancelled" title="${escHtml(status)}">${dot}Cancelled</span>`;
+
+    /* Fallback: legacy catch-all */
+    if (s.includes('APPROVED'))
+      return `<span class="badge b-approved" title="${escHtml(status)}">${dot}Approved</span>`;
+    if (s.includes('PENDING'))
+      return `<span class="badge b-pending" title="${escHtml(status)}">${dot}Pending</span>`;
+    return `<span class="badge b-rejected" title="${escHtml(status)}">${dot}Rejected</span>`;
   }
 
   /* ════════════════════════════════════════
      Pipeline stats
   ════════════════════════════════════════ */
   function updatePipeline(data) {
-    const up = s => s.toUpperCase();
-    const approved  = data.filter(r => up(r.status).includes('APPROVED')).length;
-    const rejected  = data.filter(r => up(r.status).includes('REJECT') || up(r.status).includes('BLOCK')).length;
-    const pending   = data.filter(r => up(r.status).includes('PENDING')).length;
-    const validated = data.length - rejected;
+    const up = s => (s || '').toUpperCase();
+
+    const validating = data.filter(r => {
+      const s = up(r.status);
+      return s === 'VALIDATING' || s === 'PENDING_APPROVAL' || s === 'PENDING_MANUAL_APPROVAL';
+    }).length;
+
+    const approvedDeploying = data.filter(r => {
+      const s = up(r.status);
+      return s === 'APPROVED' || s === 'DEPLOYING';
+    }).length;
+
+    const completed = data.filter(r => up(r.status) === 'COMPLETED').length;
+
+    const rejectedFailed = data.filter(r => {
+      const s = up(r.status);
+      return s === 'REJECTED' || s === 'VALIDATION_FAILED' || s === 'DEPLOYMENT_FAILED' || s === 'CANCELLED';
+    }).length;
 
     document.getElementById('pTotal').textContent    = data.length;
-    document.getElementById('pValidated').textContent = Math.max(0, validated);
-    document.getElementById('pPending').textContent  = pending;
-    document.getElementById('pApproved').textContent = approved;
-    document.getElementById('pRejected').textContent = rejected;
+    document.getElementById('pValidated').textContent = validating;
+    document.getElementById('pPending').textContent   = approvedDeploying;
+    document.getElementById('pApproved').textContent  = completed;
+    document.getElementById('pRejected').textContent  = rejectedFailed;
   }
 
   /* ════════════════════════════════════════
@@ -970,7 +1261,6 @@
   function setFilter(f, btn) {
     activeFilter = f;
     currentPage  = 1;
-    /* Reset all filter buttons */
     document.querySelectorAll('.flt').forEach(b => b.setAttribute('aria-pressed', 'false'));
     btn.setAttribute('aria-pressed', 'true');
     applyFilters();
@@ -985,7 +1275,6 @@
   function setSort(col) {
     if (sortCol === col) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
     else { sortCol = col; sortDir = 'desc'; }
-    /* Update header button styles */
     document.querySelectorAll('.sort-btn').forEach(b => {
       b.classList.remove('asc','desc');
       if (b.dataset.col === col) b.classList.add(sortDir);
@@ -996,12 +1285,11 @@
   function applyFilters() {
     const up = s => (s || '').toUpperCase();
     let data = allRequests.filter(r => {
-      /* Status filter */
       const s = up(r.status);
       if (activeFilter === 'approved' && !s.includes('APPROVED')) return false;
       if (activeFilter === 'pending'  && !s.includes('PENDING'))  return false;
-      if (activeFilter === 'rejected' && !s.includes('REJECT') && !s.includes('BLOCK')) return false;
-      /* Search */
+      if (activeFilter === 'rejected' && !s.includes('REJECT') && !s.includes('BLOCK') &&
+          s !== 'VALIDATION_FAILED' && s !== 'DEPLOYMENT_FAILED' && s !== 'CANCELLED') return false;
       if (searchQuery) {
         const haystack = `${r.service_name} ${r.requester} ${r.version} ${r.environment}`.toLowerCase();
         if (!haystack.includes(searchQuery)) return false;
@@ -1009,7 +1297,6 @@
       return true;
     });
 
-    /* Sort */
     data.sort((a, b) => {
       let av = a[sortCol] ?? '', bv = b[sortCol] ?? '';
       if (sortCol === 'created_at') { av = new Date(av); bv = new Date(bv); }
@@ -1044,6 +1331,75 @@
         </tr></thead>
         <tbody>${rows}</tbody>
       </table>`;
+  }
+
+  /* ════════════════════════════════════════
+     Cancel eligibility
+  ════════════════════════════════════════ */
+  const CANCELLABLE_STATUSES = new Set([
+    'SUBMITTED','VALIDATING','PENDING_MANUAL_APPROVAL','PENDING_APPROVAL','APPROVED'
+  ]);
+
+  function canCancel(record) {
+    if (!_session) return false;
+    const s = (record.status || '').toUpperCase();
+    if (!CANCELLABLE_STATUSES.has(s)) return false;
+    return record.requester === _session.username || _session.role === 'admin';
+  }
+
+  async function cancelRequest(id) {
+    if (!confirm('Cancel this deployment request?')) return;
+    try {
+      const res = await fetchWithTimeout(`${API}/v1/requests/${encodeURIComponent(id)}/cancel`, {
+        method: 'POST',
+        headers: apiHeaders(),
+        body: JSON.stringify({ comment: '' }),
+      }, 8000);
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        alert(`Cancel failed: ${d.detail || `HTTP ${res.status}`}`);
+        return;
+      }
+      await loadRequests();
+    } catch (err) {
+      alert(`Cancel error: ${err.message}`);
+    }
+  }
+
+  /* ════════════════════════════════════════
+     Status history / timeline
+  ════════════════════════════════════════ */
+  async function loadTimeline(requestId, containerEl) {
+    containerEl.innerHTML = `<span style="color:var(--text-dim);font-size:.75rem">Loading timeline…</span>`;
+    try {
+      const res = await fetchWithTimeout(
+        `${API}/v1/requests/${encodeURIComponent(requestId)}/history`,
+        { headers: apiHeaders() },
+        6000
+      );
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const history = await res.json();
+      if (!Array.isArray(history) || history.length === 0) {
+        containerEl.innerHTML = `<span style="color:var(--text-dim);font-size:.75rem">No history available.</span>`;
+        return;
+      }
+      const items = history.map(h => {
+        const fromStatus = escHtml(h.from_status || '—');
+        const toStatus   = escHtml(h.to_status   || '—');
+        const actor      = escHtml(h.actor || h.changed_by || 'system');
+        const when       = h.created_at ? ago(h.created_at) : '';
+        return `<li class="tl-item">
+          <span class="tl-dot" aria-hidden="true"></span>
+          <span class="tl-text">
+            <strong>${fromStatus}</strong> → <strong>${toStatus}</strong>
+            <span class="tl-meta">(${actor}${when ? ', ' + when : ''})</span>
+          </span>
+        </li>`;
+      }).join('');
+      containerEl.innerHTML = `<ul class="tl-list">${items}</ul>`;
+    } catch (err) {
+      containerEl.innerHTML = `<span style="color:var(--text-dim);font-size:.75rem">Could not load timeline: ${escHtml(err.message)}</span>`;
+    }
   }
 
   /* ════════════════════════════════════════
@@ -1083,11 +1439,14 @@
     const rows = page.map((r, i) => {
       const uid  = `dr-${start + i}`;
       const full = escHtml(new Date(r.created_at).toLocaleString());
+      const cancelBtn = canCancel(r)
+        ? `<button class="btn-cancel" onclick="cancelRequest('${escHtml(r.request_id)}')">Cancel Request</button>`
+        : '';
       return `
         <tr role="button" tabindex="0"
             aria-expanded="false" aria-controls="${uid}"
-            onclick="toggleDetail(this,'${uid}')"
-            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleDetail(this,'${uid}');}">
+            onclick="toggleDetail(this,'${uid}','${escHtml(r.request_id)}')"
+            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleDetail(this,'${uid}','${escHtml(r.request_id)}');}">
           <td class="mono">${escHtml(r.request_id.slice(0,8))}…</td>
           <td class="svc">${escHtml(r.service_name)}</td>
           <td>${envChip(r.environment)}</td>
@@ -1099,25 +1458,34 @@
         <tr class="detail-row" id="${uid}" aria-hidden="true">
           <td colspan="7">
             <div class="detail-inner">
-              <div class="dkv">
-                <span class="dk">Full Request ID</span>
-                <span class="dv mono">${escHtml(r.request_id)}</span>
+              <div class="detail-grid">
+                <div class="dkv">
+                  <span class="dk">Full Request ID</span>
+                  <span class="dv mono">${escHtml(r.request_id)}</span>
+                </div>
+                <div class="dkv">
+                  <span class="dk">Environment</span>
+                  <span class="dv">${envChip(r.environment)}</span>
+                </div>
+                <div class="dkv">
+                  <span class="dk">Status</span>
+                  <span class="dv">${statusBadge(r.status)} <span style="color:var(--text-dim);font-size:.75rem;margin-left:.25rem">${escHtml(r.status)}</span></span>
+                </div>
+                <div class="dkv">
+                  <span class="dk">Submitted</span>
+                  <span class="dv">${full}</span>
+                </div>
+                <div class="dkv">
+                  <span class="dk">Notes</span>
+                  <span class="dv">${r.notes ? escHtml(r.notes) : '<span style="color:var(--text-dim)">—</span>'}</span>
+                </div>
               </div>
-              <div class="dkv">
-                <span class="dk">Environment</span>
-                <span class="dv">${envChip(r.environment)}</span>
-              </div>
-              <div class="dkv">
-                <span class="dk">Status</span>
-                <span class="dv">${statusBadge(r.status)} <span style="color:var(--text-dim);font-size:.75rem;margin-left:.25rem">${escHtml(r.status)}</span></span>
-              </div>
-              <div class="dkv">
-                <span class="dk">Submitted</span>
-                <span class="dv">${full}</span>
-              </div>
-              <div class="dkv">
-                <span class="dk">Notes</span>
-                <span class="dv">${r.notes ? escHtml(r.notes) : '<span style="color:var(--text-dim)">—</span>'}</span>
+              ${cancelBtn ? `<div class="detail-actions">${cancelBtn}</div>` : ''}
+              <div class="timeline">
+                <div class="timeline-title">Timeline</div>
+                <div class="tl-content" id="tl-${uid}">
+                  <span style="color:var(--text-dim);font-size:.75rem">Expand to load…</span>
+                </div>
               </div>
             </div>
           </td>
@@ -1143,13 +1511,19 @@
     renderPagination(totalPages);
   }
 
-  function toggleDetail(row, detailId) {
+  function toggleDetail(row, detailId, requestId) {
     const detail   = document.getElementById(detailId);
     const expanded = row.getAttribute('aria-expanded') === 'true';
     row.setAttribute('aria-expanded', String(!expanded));
     row.classList.toggle('expanded', !expanded);
     detail.classList.toggle('open', !expanded);
     detail.setAttribute('aria-hidden', String(expanded));
+
+    /* Load timeline when opening */
+    if (!expanded && requestId) {
+      const tlContainer = document.getElementById(`tl-${detailId}`);
+      if (tlContainer) loadTimeline(requestId, tlContainer);
+    }
   }
 
   /* ════════════════════════════════════════
@@ -1167,7 +1541,6 @@
     pagBar.style.display = 'flex';
     pagInfo.textContent  = `${start}–${end} of ${filtered.length}`;
 
-    /* Show prev, up to 5 page numbers, next */
     const pages = [];
     if (currentPage > 1)           pages.push({ label: '‹', page: currentPage - 1, prev: true });
     const lo = Math.max(1, currentPage - 2);
@@ -1199,7 +1572,9 @@
     spin.classList.add('spinning');
 
     try {
-      const res = await fetchWithTimeout(`${API}/requests`, {}, 6000);
+      const res = await fetchWithTimeout(`${API}/v1/requests`, {
+        headers: apiHeaders(),
+      }, 6000);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       allRequests = await res.json();
 
@@ -1232,17 +1607,300 @@
     const pill = document.getElementById('apiPill');
     const txt  = document.getElementById('apiPillText');
     pill.className = 'status-pill';
-    if (state === 'ok')  { pill.classList.add('pill-ok');   txt.textContent = 'API connected'; }
-    if (state === 'err') { pill.classList.add('pill-err');  txt.textContent = 'API offline'; }
+    if (state === 'ok')         { pill.classList.add('pill-ok');   txt.textContent = 'API connected'; }
+    if (state === 'err')        { pill.classList.add('pill-err');  txt.textContent = 'API offline'; }
     if (state === 'connecting') { pill.classList.add('pill-warn'); txt.textContent = 'Connecting…'; }
   }
+
+  /* ════════════════════════════════════════
+     Approver panel
+  ════════════════════════════════════════ */
+  async function loadApproverPanel() {
+    const region = document.getElementById('approverTblRegion');
+    const spin   = document.getElementById('approverSpinIcon');
+    spin.classList.add('spinning');
+
+    try {
+      const res = await fetchWithTimeout(`${API}/v1/requests`, {
+        headers: apiHeaders(),
+      }, 6000);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const all = await res.json();
+      const pending = all.filter(r => (r.status || '').toUpperCase() === 'PENDING_MANUAL_APPROVAL');
+
+      if (pending.length === 0) {
+        region.innerHTML = `
+          <div class="empty" role="status">
+            <div class="empty-icon" aria-hidden="true">✓</div>
+            <div class="empty-title">No requests pending manual approval</div>
+            <div class="empty-sub">All caught up — nothing awaiting your review.</div>
+          </div>`;
+        return;
+      }
+
+      const rows = pending.map(r => {
+        const full = escHtml(new Date(r.created_at).toLocaleString());
+        return `<tr>
+          <td class="svc">${escHtml(r.service_name)}</td>
+          <td>${envChip(r.environment)}</td>
+          <td class="dim">${escHtml(r.version)}</td>
+          <td class="dim">${escHtml(r.requester)}</td>
+          <td class="dim" title="${full}">${ago(r.created_at)}</td>
+          <td style="white-space:nowrap">
+            <button class="btn-approve" onclick="approveRequest('${escHtml(r.request_id)}')">Approve</button>
+            <button class="btn-reject"  onclick="rejectRequest('${escHtml(r.request_id)}')">Reject</button>
+          </td>
+        </tr>`;
+      }).join('');
+
+      region.innerHTML = `
+        <table>
+          <thead><tr>
+            <th>Service</th><th>Env</th><th>Version</th><th>Requester</th><th>Submitted</th><th>Actions</th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+    } catch (err) {
+      region.innerHTML = `
+        <div class="empty" role="alert">
+          <div class="empty-icon" aria-hidden="true">✕</div>
+          <div class="empty-title">Could not load pending requests</div>
+          <div class="empty-sub">${escHtml(err.message)}</div>
+        </div>`;
+    } finally {
+      spin.classList.remove('spinning');
+    }
+  }
+
+  async function approveRequest(id) {
+    const comment = window.prompt('Approval comment (optional):') ?? '';
+    if (comment === null) return; /* user cancelled prompt */
+    try {
+      const res = await fetchWithTimeout(`${API}/v1/requests/${encodeURIComponent(id)}/approve`, {
+        method: 'POST',
+        headers: apiHeaders(),
+        body: JSON.stringify({ comment }),
+      }, 8000);
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        alert(`Approve failed: ${d.detail || `HTTP ${res.status}`}`);
+        return;
+      }
+      await loadApproverPanel();
+      await loadRequests();
+    } catch (err) {
+      alert(`Approve error: ${err.message}`);
+    }
+  }
+
+  async function rejectRequest(id) {
+    const comment = window.prompt('Rejection reason (required):');
+    if (comment === null) return;
+    if (!comment.trim()) { alert('A rejection reason is required.'); return; }
+    try {
+      const res = await fetchWithTimeout(`${API}/v1/requests/${encodeURIComponent(id)}/reject`, {
+        method: 'POST',
+        headers: apiHeaders(),
+        body: JSON.stringify({ comment }),
+      }, 8000);
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        alert(`Reject failed: ${d.detail || `HTTP ${res.status}`}`);
+        return;
+      }
+      await loadApproverPanel();
+      await loadRequests();
+    } catch (err) {
+      alert(`Reject error: ${err.message}`);
+    }
+  }
+
+  /* ════════════════════════════════════════
+     Admin panel
+  ════════════════════════════════════════ */
+  async function loadAdminPanel() {
+    await Promise.all([loadFreezeWindows(), loadServiceLocks()]);
+  }
+
+  /* — Freeze windows — */
+  async function loadFreezeWindows() {
+    const region = document.getElementById('freezeTblRegion');
+    try {
+      const res = await fetchWithTimeout(`${API}/v1/admin/freeze-windows`, {
+        headers: apiHeaders(),
+      }, 6000);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const windows = await res.json();
+
+      if (!Array.isArray(windows) || windows.length === 0) {
+        region.innerHTML = `<p style="color:var(--text-dim);font-size:.8125rem;padding:.5rem 0">No freeze windows configured.</p>`;
+        return;
+      }
+      const rows = windows.map(w => `<tr>
+        <td class="dim">${escHtml(String(w.start_hour))}</td>
+        <td class="dim">${escHtml(String(w.end_hour))}</td>
+        <td>${escHtml(w.description || '—')}</td>
+        <td><button class="btn-sm danger" onclick="deleteFreezeWindow('${escHtml(String(w.id))}')">Delete</button></td>
+      </tr>`).join('');
+      region.innerHTML = `
+        <table style="min-width:0">
+          <thead><tr><th>Start Hour</th><th>End Hour</th><th>Description</th><th></th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+    } catch (err) {
+      region.innerHTML = `<p style="color:var(--red);font-size:.8125rem;padding:.5rem 0">Error: ${escHtml(err.message)}</p>`;
+    }
+  }
+
+  async function addFreezeWindow(e) {
+    e.preventDefault();
+    const payload = {
+      start_hour:  parseInt(document.getElementById('fwStartHour').value, 10),
+      end_hour:    parseInt(document.getElementById('fwEndHour').value, 10),
+      description: document.getElementById('fwDesc').value.trim(),
+    };
+    try {
+      const res = await fetchWithTimeout(`${API}/v1/admin/freeze-windows`, {
+        method: 'POST',
+        headers: apiHeaders(),
+        body: JSON.stringify(payload),
+      }, 8000);
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        alert(`Failed: ${d.detail || `HTTP ${res.status}`}`);
+        return;
+      }
+      e.target.reset();
+      await loadFreezeWindows();
+    } catch (err) {
+      alert(`Error: ${err.message}`);
+    }
+  }
+
+  async function deleteFreezeWindow(id) {
+    if (!confirm('Delete this freeze window?')) return;
+    try {
+      const res = await fetchWithTimeout(`${API}/v1/admin/freeze-windows/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: apiHeaders(),
+      }, 6000);
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        alert(`Delete failed: ${d.detail || `HTTP ${res.status}`}`);
+        return;
+      }
+      await loadFreezeWindows();
+    } catch (err) {
+      alert(`Error: ${err.message}`);
+    }
+  }
+
+  /* — Service locks — */
+  async function loadServiceLocks() {
+    const region = document.getElementById('locksTblRegion');
+    try {
+      const res = await fetchWithTimeout(`${API}/v1/admin/locks`, {
+        headers: apiHeaders(),
+      }, 6000);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const locks = await res.json();
+
+      if (!Array.isArray(locks) || locks.length === 0) {
+        region.innerHTML = `<p style="color:var(--text-dim);font-size:.8125rem;padding:.5rem 0">No service locks active.</p>`;
+        return;
+      }
+      const rows = locks.map(l => `<tr>
+        <td class="svc">${escHtml(l.service_name)}</td>
+        <td>${escHtml(l.reason || '—')}</td>
+        <td class="dim">${escHtml(l.locked_by || '—')}</td>
+        <td class="dim">${l.locked_at ? ago(l.locked_at) : '—'}</td>
+        <td><button class="btn-sm danger" onclick="unlockService('${escHtml(l.service_name)}')">Unlock</button></td>
+      </tr>`).join('');
+      region.innerHTML = `
+        <table style="min-width:0">
+          <thead><tr><th>Service</th><th>Reason</th><th>Locked By</th><th>Locked At</th><th></th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+    } catch (err) {
+      region.innerHTML = `<p style="color:var(--red);font-size:.8125rem;padding:.5rem 0">Error: ${escHtml(err.message)}</p>`;
+    }
+  }
+
+  async function addServiceLock(e) {
+    e.preventDefault();
+    const payload = {
+      service_name: document.getElementById('lockSvc').value.trim(),
+      reason:       document.getElementById('lockReason').value.trim(),
+    };
+    try {
+      const res = await fetchWithTimeout(`${API}/v1/admin/locks`, {
+        method: 'POST',
+        headers: apiHeaders(),
+        body: JSON.stringify(payload),
+      }, 8000);
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        alert(`Failed: ${d.detail || `HTTP ${res.status}`}`);
+        return;
+      }
+      e.target.reset();
+      await loadServiceLocks();
+    } catch (err) {
+      alert(`Error: ${err.message}`);
+    }
+  }
+
+  async function unlockService(serviceName) {
+    if (!confirm(`Unlock ${serviceName}?`)) return;
+    try {
+      const res = await fetchWithTimeout(`${API}/v1/admin/locks/${encodeURIComponent(serviceName)}`, {
+        method: 'DELETE',
+        headers: apiHeaders(),
+      }, 6000);
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        alert(`Unlock failed: ${d.detail || `HTTP ${res.status}`}`);
+        return;
+      }
+      await loadServiceLocks();
+    } catch (err) {
+      alert(`Error: ${err.message}`);
+    }
+  }
+
+  /* ════════════════════════════════════════
+     SSE — real-time updates
+  ════════════════════════════════════════ */
+  (function initSSE() {
+    try {
+      const evtSource = new EventSource(`${API}/v1/events`);
+
+      evtSource.onmessage = (e) => {
+        try {
+          const rec = JSON.parse(e.data);
+          const idx = allRequests.findIndex(r => r.request_id === rec.request_id);
+          if (idx >= 0) allRequests[idx] = rec;
+          else allRequests.unshift(rec);
+          updatePipeline(allRequests);
+          applyFilters();
+          if (activeTab === 'pending') loadApproverPanel();
+          setApiStatus('ok');
+        } catch (_) { /* ignore parse errors */ }
+      };
+
+      evtSource.addEventListener('open', () => setApiStatus('ok'));
+
+      evtSource.onerror = () => setApiStatus('err');
+    } catch (_) {
+      /* SSE not supported or blocked — fall back to polling */
+    }
+  })();
 
   /* ════════════════════════════════════════
      Boot
   ════════════════════════════════════════ */
   renderSkeleton();
   loadRequests();
-  setInterval(loadRequests, 10000);
 </script>
 </body>
 </html>
