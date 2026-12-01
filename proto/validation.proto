@@ -7,13 +7,14 @@ service ValidationService {
 }
 
 message ValidationRequest {
-  string request_id = 1;
-  string environment = 2;
-  string service_name = 3;
-  string requested_at = 4;
+  string request_id          = 1;
+  string environment         = 2;
+  string service_name        = 3;
+  string requested_at        = 4;
+  bool   prior_stage_approved = 5;  // true if the previous landscape stage is APPROVED
 }
 
 message ValidationResponse {
-  bool valid = 1;
+  bool   valid  = 1;
   string reason = 2;
 }
