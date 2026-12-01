@@ -8,31 +8,33 @@
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
     :root {
-      --bg:          #07090f;
-      --surface:     #0d1117;
-      --surface-alt: #111820;
-      --border:      #1e2d3d;
-      --border-hi:   #263548;
-      --text:        #cdd9e5;
-      --text-muted:  #768898;
-      --text-dim:    #4a5a68;
-      --blue:        #4493f8;
-      --blue-bg:     rgba(68,147,248,.10);
-      --blue-border: rgba(68,147,248,.22);
-      --red:         #f85149;
-      --red-bg:      rgba(248,81,73,.08);
-      --red-border:  rgba(248,81,73,.22);
-      --green:       #3fb950;
-      --green-bg:    rgba(63,185,80,.10);
-      --green-border:rgba(63,185,80,.22);
-      --radius:      6px;
-      --radius-lg:   10px;
+      --bg:          #0a0d14;
+      --surface:     #111520;
+      --surface-alt: #161b2a;
+      --border:      #1e2740;
+      --border-hi:   #263352;
+      --text:        #d4ddf0;
+      --text-muted:  #6b7a99;
+      --text-dim:    #3d4d6a;
+      --blue:        #4f8ef7;
+      --blue-bg:     rgba(79,142,247,.10);
+      --blue-border: rgba(79,142,247,.25);
+      --red:         #f7614f;
+      --red-bg:      rgba(247,97,79,.10);
+      --red-border:  rgba(247,97,79,.25);
+      --green:       #3ecf8e;
+      --green-bg:    rgba(62,207,142,.10);
+      --green-border:rgba(62,207,142,.25);
+      --amber:       #f5a623;
+      --amber-bg:    rgba(245,166,35,.10);
+      --amber-border:rgba(245,166,35,.25);
+      --radius:      8px;
+      --radius-lg:   12px;
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html { -webkit-text-size-adjust: 100%; }
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--bg);
       color: var(--text);
       font-size: 14px;
@@ -42,101 +44,80 @@
       flex-direction: column;
     }
 
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(16px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes pulse  { 0%,100% { opacity:1; } 50% { opacity:.3; } }
 
-    /* ── Background grid ── */
+    /* Subtle grid background */
     body::before {
       content: '';
-      position: fixed; inset: 0; z-index: 0;
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
       background-image:
         linear-gradient(var(--border) 1px, transparent 1px),
         linear-gradient(90deg, var(--border) 1px, transparent 1px);
       background-size: 40px 40px;
-      opacity: .18;
-      pointer-events: none;
+      opacity: .15;
     }
     body::after {
       content: '';
-      position: fixed; inset: 0; z-index: 0;
-      background: radial-gradient(ellipse 60% 50% at 50% 0%, rgba(37,99,235,.12) 0%, transparent 70%);
-      pointer-events: none;
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background: radial-gradient(ellipse 60% 50% at 50% 0%, rgba(37,99,235,.10) 0%, transparent 70%);
     }
 
-    /* ── Header ── */
+    /* Header */
     .hdr {
       position: relative; z-index: 10;
-      height: 48px;
-      background: rgba(13,17,23,.95);
+      height: 52px;
+      background: rgba(13,15,20,.96);
       border-bottom: 1px solid var(--border);
       display: flex; align-items: center;
       padding: 0 1.5rem;
       backdrop-filter: blur(8px);
     }
     .logo-icon {
-      width: 28px; height: 28px; border-radius: 6px;
-      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      width: 30px; height: 30px; border-radius: 8px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
       display: flex; align-items: center; justify-content: center;
-      font-size: 14px; flex-shrink: 0;
-      box-shadow: 0 1px 4px rgba(37,99,235,.4);
-      margin-right: .75rem;
+      font-size: 15px; flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(37,99,235,.4);
+      margin-right: .625rem;
     }
-    .logo-name {
-      font-size: .9375rem; font-weight: 700; color: #fff;
-      letter-spacing: -.025em;
-    }
+    .logo-name { font-size: .9375rem; font-weight: 700; color: #fff; letter-spacing: -.025em; }
 
-    /* ── Main ── */
     main {
       flex: 1; display: flex; align-items: center; justify-content: center;
-      padding: 2rem 1rem;
-      position: relative; z-index: 1;
+      padding: 2rem 1rem; position: relative; z-index: 1;
     }
 
-    /* ── Login card ── */
+    /* Login card */
     .login-card {
-      width: 100%; max-width: 380px;
+      width: 100%; max-width: 400px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
       overflow: hidden;
-      box-shadow: 0 20px 60px rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.04) inset;
-      animation: fadeUp .35s ease both;
+      box-shadow: 0 24px 64px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.04) inset;
+      animation: fadeUp .3s ease both;
     }
 
     .login-top {
-      padding: 2rem 2rem 1.5rem;
+      padding: 2rem 2rem 1.75rem;
       border-bottom: 1px solid var(--border);
       text-align: center;
       background: linear-gradient(to bottom, var(--surface-alt), var(--surface));
     }
-    .login-badge {
+    .live-badge {
       display: inline-flex; align-items: center; gap: .4rem;
       padding: .25rem .75rem; border-radius: 999px;
-      border: 1px solid var(--border-hi);
-      background: var(--surface-alt);
+      border: 1px solid var(--border-hi); background: var(--surface-alt);
       font-size: .6875rem; font-weight: 600;
-      color: var(--text-muted); letter-spacing: .05em;
-      text-transform: uppercase;
+      color: var(--text-muted); letter-spacing: .05em; text-transform: uppercase;
       margin-bottom: 1rem;
     }
-    .login-badge .dot {
-      width: 5px; height: 5px; border-radius: 50%;
-      background: var(--blue);
-      animation: pulse 2s infinite;
-    }
-    .login-title {
-      font-size: 1.25rem; font-weight: 700; color: #fff;
-      letter-spacing: -.02em; margin-bottom: .4rem;
-    }
-    .login-sub {
-      font-size: .8125rem; color: var(--text-muted); line-height: 1.5;
-    }
+    .live-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--blue); animation: pulse 2s infinite; }
+    .login-title { font-size: 1.3125rem; font-weight: 700; color: #fff; letter-spacing: -.025em; margin-bottom: .4rem; }
+    .login-sub { font-size: .8125rem; color: var(--text-muted); line-height: 1.5; }
 
-    .login-body { padding: 1.5rem 2rem 2rem; }
+    .login-body { padding: 1.75rem 2rem 2rem; }
 
     .fgroup { display: flex; flex-direction: column; gap: .3rem; margin-bottom: 1rem; }
     label {
@@ -145,125 +126,103 @@
       color: var(--text-muted);
       display: flex; align-items: center; justify-content: space-between;
     }
-
     .input-wrap { position: relative; }
     input[type="text"], input[type="password"] {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--text);
-      padding: .5625rem .75rem;
+      width: 100%; background: var(--bg);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      color: var(--text); padding: .5625rem .875rem;
       font-size: .9375rem; font-family: inherit;
-      transition: border-color .15s, box-shadow .15s;
-      appearance: none;
+      transition: border-color .15s, box-shadow .15s; appearance: none;
     }
     input::placeholder { color: var(--text-dim); }
-    input:focus {
-      outline: none;
-      border-color: var(--blue);
-      box-shadow: 0 0 0 3px var(--blue-bg);
-    }
+    input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-bg); }
     input[aria-invalid="true"] { border-color: var(--red); }
     input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px var(--red-bg); }
-
-    .pwd-toggle {
-      position: absolute; right: .625rem; top: 50%;
-      transform: translateY(-50%);
-      background: none; border: none;
-      color: var(--text-dim); cursor: pointer; font-size: .8125rem;
-      padding: .25rem; border-radius: 3px;
-      transition: color .15s;
-    }
-    .pwd-toggle:hover { color: var(--text-muted); }
     input[type="password"] { padding-right: 2.5rem; }
 
-    .field-err {
-      font-size: .6875rem; color: var(--red);
-      display: none; margin-top: .15rem;
+    .pwd-toggle {
+      position: absolute; right: .625rem; top: 50%; transform: translateY(-50%);
+      background: none; border: none; color: var(--text-dim); cursor: pointer;
+      font-size: .875rem; padding: .25rem; border-radius: 3px; transition: color .15s;
     }
+    .pwd-toggle:hover { color: var(--text-muted); }
+
+    .field-err { font-size: .6875rem; color: var(--red); display: none; margin-top: .15rem; }
     .field-err.visible { display: block; }
 
-    /* Remember me */
     .remember {
       display: flex; align-items: center; gap: .5rem;
       margin-bottom: 1.25rem; cursor: pointer;
-      font-size: .8125rem; color: var(--text-muted);
-      user-select: none;
+      font-size: .8125rem; color: var(--text-muted); user-select: none;
     }
-    .remember input[type="checkbox"] {
-      width: 14px; height: 14px; padding: 0; margin: 0;
-      accent-color: var(--blue); cursor: pointer;
-    }
+    .remember input[type="checkbox"] { width: 14px; height: 14px; padding: 0; margin: 0; accent-color: var(--blue); cursor: pointer; }
 
     .btn-login {
-      width: 100%;
-      padding: .625rem 1rem;
-      background: #1f6feb;
-      color: #fff; border: 1px solid rgba(240,246,252,.1);
+      width: 100%; padding: .625rem 1rem;
+      background: #2563eb; color: #fff;
+      border: 1px solid rgba(240,246,252,.12);
       border-radius: var(--radius);
       font-weight: 600; font-size: .9375rem; font-family: inherit;
-      cursor: pointer;
-      transition: background .15s, opacity .15s, transform .1s;
+      cursor: pointer; transition: background .15s, transform .1s;
     }
-    .btn-login:hover:not(:disabled) { background: #388bfd; }
-    .btn-login:active:not(:disabled) { transform: scale(.98); background: #1158c7; }
+    .btn-login:hover:not(:disabled) { background: #3b82f6; }
+    .btn-login:active:not(:disabled) { transform: scale(.98); }
     .btn-login:disabled { opacity: .5; cursor: not-allowed; }
 
-    /* Login error */
     .login-err {
       display: none; margin-bottom: 1rem;
       padding: .625rem .875rem;
       background: var(--red-bg); border: 1px solid var(--red-border);
-      border-radius: var(--radius); font-size: .8125rem; color: #ff7b72;
-      line-height: 1.4;
+      border-radius: var(--radius); font-size: .8125rem; color: #ff7b72; line-height: 1.4;
     }
     .login-err.visible { display: flex; gap: .5rem; align-items: flex-start; }
-    .err-icon { flex-shrink: 0; }
 
-    /* Demo hint */
+    /* Demo accounts */
     .demo-hint {
-      margin-top: 1.25rem; padding: .75rem 1rem;
-      background: var(--surface-alt); border: 1px solid var(--border);
-      border-radius: var(--radius);
+      margin-top: 1.25rem; border-top: 1px solid var(--border); padding-top: 1.25rem;
     }
-    .demo-hint-title {
+    .demo-title {
       font-size: .6875rem; font-weight: 700;
       text-transform: uppercase; letter-spacing: .07em;
-      color: var(--text-dim); margin-bottom: .5rem;
+      color: var(--text-dim); margin-bottom: .625rem;
     }
-    .demo-users { display: flex; flex-direction: column; gap: .3rem; }
+    .demo-users { display: flex; flex-direction: column; gap: .375rem; }
     .demo-user {
       display: flex; align-items: center; justify-content: space-between;
-      font-size: .75rem;
+      padding: .5rem .75rem; border-radius: var(--radius);
+      border: 1px solid var(--border); background: var(--surface-alt);
+      transition: border-color .15s;
     }
-    .demo-user-info { color: var(--text-muted); }
-    .demo-user-info strong { color: var(--text); }
-    .user-avatar-sm {
-      width: 24px; height: 24px; border-radius: 50%;
-      background: linear-gradient(135deg,#2563eb,#7c3aed);
+    .demo-user:hover { border-color: var(--border-hi); }
+    .demo-user-left { display: flex; align-items: center; gap: .625rem; }
+    .demo-avatar {
+      width: 28px; height: 28px; border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
       font-size: .6875rem; font-weight: 700; color: #fff; flex-shrink: 0;
     }
-    .demo-role {
-      font-size: .625rem; font-weight: 600;
-      text-transform: uppercase; letter-spacing: .05em;
-      padding: .15rem .5rem; border-radius: 999px; border: 1px solid;
+    .av-admin    { background: linear-gradient(135deg, #2563eb, #7c3aed); }
+    .av-approver { background: linear-gradient(135deg, #b45309, #92400e); }
+    .av-dev      { background: linear-gradient(135deg, #1a7f37, #116329); }
+    .demo-username { font-size: .8125rem; font-weight: 600; color: var(--text); }
+    .role-chip {
+      font-size: .6rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .06em;
+      padding: .15rem .4rem; border-radius: 999px; border: 1px solid;
     }
-    .role-admin { color: var(--blue);  border-color: var(--blue-border);  background: var(--blue-bg); }
-    .role-dev   { color: #3fb950;      border-color: var(--green-border); background: var(--green-bg); }
-    .btn-autofill {
-      background: none; border: none; color: var(--blue);
-      font-size: .75rem; cursor: pointer; padding: 0;
-      text-decoration: underline; text-underline-offset: 2px;
-    }
+    .role-admin    { color: var(--blue);  border-color: var(--blue-border);  background: var(--blue-bg); }
     .role-approver { color: var(--amber); border-color: var(--amber-border); background: var(--amber-bg); }
+    .role-dev      { color: var(--green); border-color: var(--green-border); background: var(--green-bg); }
+    .btn-signin {
+      background: none; border: 1px solid var(--border);
+      border-radius: var(--radius); color: var(--text-muted);
+      font-size: .75rem; font-weight: 600; padding: .3rem .625rem;
+      cursor: pointer; font-family: inherit; transition: all .15s;
+    }
+    .btn-signin:hover { border-color: var(--blue-border); color: var(--blue); background: var(--blue-bg); }
 
-    /* Footer */
     footer {
-      position: relative; z-index: 1;
-      text-align: center; padding: 1.25rem;
-      font-size: .75rem; color: var(--text-dim);
+      position: relative; z-index: 1; text-align: center;
+      padding: 1.25rem; font-size: .75rem; color: var(--text-dim);
     }
 
     @media (max-width: 480px) {
@@ -274,55 +233,42 @@
 </head>
 <body>
 
-<header class="hdr" role="banner">
+<header class="hdr">
   <div class="logo-icon" aria-hidden="true">⚡</div>
   <span class="logo-name">DeployPulse</span>
 </header>
 
 <main>
-  <div class="login-card" role="main">
+  <div class="login-card">
     <div class="login-top">
-      <div class="login-badge">
-        <span class="dot" aria-hidden="true"></span>
+      <div class="live-badge">
+        <span class="live-dot"></span>
         Deployment Governance
       </div>
-      <h1 class="login-title">Welcome back</h1>
-      <p class="login-sub">Sign in to access the deployment governance dashboard</p>
+      <h1 class="login-title">Sign in to DeployPulse</h1>
+      <p class="login-sub">Access the deployment governance dashboard</p>
     </div>
 
     <div class="login-body">
-      <!-- Error banner -->
-      <div class="login-err" id="loginErr" role="alert" aria-live="assertive">
-        <span class="err-icon" aria-hidden="true">✕</span>
+      <div class="login-err" id="loginErr" role="alert">
+        <span>✕</span>
         <span id="loginErrMsg">Invalid username or password.</span>
       </div>
 
       <form id="loginForm" novalidate onsubmit="handleLogin(event)">
         <div class="fgroup">
           <label for="username">Username</label>
-          <input
-            id="username" type="text" name="username"
-            placeholder="Enter your username"
-            autocomplete="username"
-            aria-required="true" aria-describedby="usrErr"
-            autofocus
-          />
+          <input id="username" type="text" placeholder="Enter your username"
+                 autocomplete="username" aria-required="true" aria-describedby="usrErr" autofocus />
           <span class="field-err" id="usrErr" role="alert">Username is required</span>
         </div>
 
         <div class="fgroup">
-          <label for="password">
-            Password
-          </label>
+          <label for="password">Password</label>
           <div class="input-wrap">
-            <input
-              id="password" type="password" name="password"
-              placeholder="Enter your password"
-              autocomplete="current-password"
-              aria-required="true" aria-describedby="pwdErr"
-            />
-            <button type="button" class="pwd-toggle" id="pwdToggle"
-                    aria-label="Show password" onclick="togglePwd()">👁</button>
+            <input id="password" type="password" placeholder="Enter your password"
+                   autocomplete="current-password" aria-required="true" aria-describedby="pwdErr" />
+            <button type="button" class="pwd-toggle" id="pwdToggle" aria-label="Show password" onclick="togglePwd()">👁</button>
           </div>
           <span class="field-err" id="pwdErr" role="alert">Password is required</span>
         </div>
@@ -332,43 +278,47 @@
           Remember me for 7 days
         </label>
 
-        <button class="btn-login" type="submit" id="loginBtn">
-          Sign in
-        </button>
+        <button class="btn-login" type="submit" id="loginBtn">Sign in</button>
       </form>
 
-      <!-- Demo accounts — no passwords shown -->
-      <div class="demo-hint" aria-label="Demo accounts">
-        <div class="demo-hint-title">Quick access</div>
+      <!-- Demo accounts -->
+      <div class="demo-hint">
+        <div class="demo-title">Quick access — demo accounts</div>
         <div class="demo-users">
           <div class="demo-user">
-            <div style="display:flex;align-items:center;gap:.5rem">
-              <div class="user-avatar-sm">A</div>
-              <span class="demo-user-info"><strong>admin</strong></span>
+            <div class="demo-user-left">
+              <div class="demo-avatar av-admin">A</div>
+              <div>
+                <div class="demo-username">admin</div>
+              </div>
             </div>
             <div style="display:flex;align-items:center;gap:.5rem">
-              <span class="demo-role role-admin">Admin</span>
-              <button class="btn-autofill" onclick="autofill('admin','admin123')" type="button">Sign in</button>
-            </div>
-          </div>
-          <div class="demo-user">
-            <div style="display:flex;align-items:center;gap:.5rem">
-              <div class="user-avatar-sm" style="background:linear-gradient(135deg,#b45309,#92400e)">R</div>
-              <span class="demo-user-info"><strong>approver</strong></span>
-            </div>
-            <div style="display:flex;align-items:center;gap:.5rem">
-              <span class="demo-role role-approver">Approver</span>
-              <button class="btn-autofill" onclick="autofill('approver','approver2024')" type="button">Sign in</button>
+              <span class="role-chip role-admin">Admin</span>
+              <button class="btn-signin" onclick="autofill('admin','admin123')" type="button">Sign in</button>
             </div>
           </div>
           <div class="demo-user">
-            <div style="display:flex;align-items:center;gap:.5rem">
-              <div class="user-avatar-sm" style="background:linear-gradient(135deg,#1a7f37,#116329)">D</div>
-              <span class="demo-user-info"><strong>developer</strong></span>
+            <div class="demo-user-left">
+              <div class="demo-avatar av-approver">R</div>
+              <div>
+                <div class="demo-username">approver</div>
+              </div>
             </div>
             <div style="display:flex;align-items:center;gap:.5rem">
-              <span class="demo-role role-dev">Dev</span>
-              <button class="btn-autofill" onclick="autofill('developer','dev2024')" type="button">Sign in</button>
+              <span class="role-chip role-approver">Approver</span>
+              <button class="btn-signin" onclick="autofill('approver','approver2024')" type="button">Sign in</button>
+            </div>
+          </div>
+          <div class="demo-user">
+            <div class="demo-user-left">
+              <div class="demo-avatar av-dev">D</div>
+              <div>
+                <div class="demo-username">developer</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:.5rem">
+              <span class="role-chip role-dev">Developer</span>
+              <button class="btn-signin" onclick="autofill('developer','dev2024')" type="button">Sign in</button>
             </div>
           </div>
         </div>
@@ -377,12 +327,9 @@
   </div>
 </main>
 
-<footer>
-  DeployPulse &middot; Deployment Governance Platform &middot; v1.0.0
-</footer>
+<footer>DeployPulse · Deployment Governance Platform · v2.0.0</footer>
 
 <script>
-  /* ── Hardcoded demo users (client-side only — replace with real auth in production) ── */
   const USERS = {
     admin:     { password: 'admin123',    role: 'admin',    name: 'Admin User' },
     approver:  { password: 'approver2024',role: 'approver', name: 'Approver' },
@@ -393,19 +340,11 @@
   const TTL_7D = 7 * 24 * 60 * 60 * 1000;
   const TTL_1H = 60 * 60 * 1000;
 
-  /* Redirect if already logged in */
   (function checkExistingSession() {
     const raw = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
     if (!raw) return;
-    try {
-      const s = JSON.parse(raw);
-      if (s.expires > Date.now()) {
-        window.location.replace('index.html');
-      } else {
-        localStorage.removeItem(SESSION_KEY);
-        sessionStorage.removeItem(SESSION_KEY);
-      }
-    } catch { /* ignore malformed */ }
+    try { const s = JSON.parse(raw); if (s.expires > Date.now()) window.location.replace('index.html'); }
+    catch {}
   })();
 
   function autofill(user, pwd) {
@@ -416,8 +355,8 @@
   }
 
   function togglePwd() {
-    const inp = document.getElementById('password');
-    const btn = document.getElementById('pwdToggle');
+    const inp  = document.getElementById('password');
+    const btn  = document.getElementById('pwdToggle');
     const show = inp.type === 'password';
     inp.type = show ? 'text' : 'password';
     btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
@@ -426,14 +365,11 @@
 
   function clearErrors() {
     document.getElementById('loginErr').classList.remove('visible');
-    ['username','password'].forEach(id => {
-      document.getElementById(id).removeAttribute('aria-invalid');
-    });
+    ['username','password'].forEach(id => document.getElementById(id).removeAttribute('aria-invalid'));
     document.getElementById('usrErr').classList.remove('visible');
     document.getElementById('pwdErr').classList.remove('visible');
   }
 
-  /* Clear field errors on input */
   document.getElementById('username').addEventListener('input', () => {
     document.getElementById('username').removeAttribute('aria-invalid');
     document.getElementById('usrErr').classList.remove('visible');
@@ -447,69 +383,43 @@
     const el = document.getElementById('loginErr');
     document.getElementById('loginErrMsg').textContent = msg;
     el.classList.add('visible');
-    /* Shake the card */
     const card = document.querySelector('.login-card');
-    card.style.transform = 'translateX(-6px)';
-    setTimeout(() => { card.style.transform = 'translateX(6px)'; }, 80);
-    setTimeout(() => { card.style.transform = 'translateX(-4px)'; }, 160);
-    setTimeout(() => { card.style.transform = 'translateX(0)'; card.style.transition = 'transform .15s'; }, 240);
+    const shake = [0, -6, 6, -4, 4, 0];
+    shake.forEach((x, i) => setTimeout(() => { card.style.transform = `translateX(${x}px)`; }, i * 70));
+    setTimeout(() => { card.style.transform = ''; }, shake.length * 70);
   }
 
   function handleLogin(e) {
     e.preventDefault();
-
     const usernameEl = document.getElementById('username');
     const passwordEl = document.getElementById('password');
     const remember   = document.getElementById('remember').checked;
+    const username   = usernameEl.value.trim();
+    const password   = passwordEl.value;
 
-    const username = usernameEl.value.trim();
-    const password = passwordEl.value;
-
-    /* Field-level validation */
     let hasErr = false;
-    if (!username) {
-      usernameEl.setAttribute('aria-invalid', 'true');
-      document.getElementById('usrErr').classList.add('visible');
-      hasErr = true;
-    }
-    if (!password) {
-      passwordEl.setAttribute('aria-invalid', 'true');
-      document.getElementById('pwdErr').classList.add('visible');
-      hasErr = true;
-    }
-    if (hasErr) {
-      if (!username) usernameEl.focus();
-      else passwordEl.focus();
-      return;
-    }
+    if (!username) { usernameEl.setAttribute('aria-invalid','true'); document.getElementById('usrErr').classList.add('visible'); hasErr = true; }
+    if (!password) { passwordEl.setAttribute('aria-invalid','true'); document.getElementById('pwdErr').classList.add('visible'); hasErr = true; }
+    if (hasErr) { (!username ? usernameEl : passwordEl).focus(); return; }
 
-    /* Credential check */
     const user = USERS[username.toLowerCase()];
     if (!user || user.password !== password) {
-      usernameEl.setAttribute('aria-invalid', 'true');
-      passwordEl.setAttribute('aria-invalid', 'true');
-      showLoginError('Invalid username or password. Check the demo accounts below.');
+      usernameEl.setAttribute('aria-invalid','true');
+      passwordEl.setAttribute('aria-invalid','true');
+      showLoginError('Invalid username or password. Use the demo accounts below.');
       passwordEl.value = '';
       usernameEl.focus();
       return;
     }
 
-    /* Create session */
-    const session = {
-      username: username.toLowerCase(),
-      name:     user.name,
-      role:     user.role,
-      expires:  Date.now() + (remember ? TTL_7D : TTL_1H),
-    };
-    const store = remember ? localStorage : sessionStorage;
-    store.setItem(SESSION_KEY, JSON.stringify(session));
+    const session = { username: username.toLowerCase(), name: user.name, role: user.role, expires: Date.now() + (remember ? TTL_7D : TTL_1H) };
+    (remember ? localStorage : sessionStorage).setItem(SESSION_KEY, JSON.stringify(session));
 
-    /* Brief success feedback then redirect */
     const btn = document.getElementById('loginBtn');
-    btn.textContent = '✓ Signed in…';
+    btn.textContent = '✓ Signing in…';
     btn.disabled = true;
     btn.style.background = '#1a7f37';
-    setTimeout(() => { window.location.replace('index.html'); }, 500);
+    setTimeout(() => window.location.replace('index.html'), 500);
   }
 </script>
 </body>
