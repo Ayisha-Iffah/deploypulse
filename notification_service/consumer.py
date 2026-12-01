@@ -17,7 +17,9 @@ MAX_RETRIES  = 3
 
 
 def process(ch, method, properties, body):
-    delivery_count = (properties.headers or {}).get("x-delivery-count", 0) if properties.headers else 0
+    headers        = (properties.headers or {}) if properties else {}
+    delivery_count = int(headers.get("x-delivery-count", 0))
+    correlation_id = headers.get("x-correlation-id") or (properties.correlation_id if properties else None) or "unknown"
     try:
         outcome    = json.loads(body)
         request_id = outcome.get("request_id")
@@ -28,13 +30,13 @@ def process(ch, method, properties, body):
         env        = outcome.get("environment")
 
         log.info(
-            f"action=notify request_id={request_id} requester={requester} "
-            f"service={service} env={env} decision={decision} reason={reason!r}"
+            f"action=notify correlation_id={correlation_id} request_id={request_id} "
+            f"requester={requester} service={service} env={env} decision={decision} reason={reason!r}"
         )
         ch.basic_ack(delivery_tag=method.delivery_tag)
 
     except Exception as e:
-        log.error(f"action=process_error error={e}")
+        log.error(f"action=process_error correlation_id={correlation_id} error={e}")
         requeue = delivery_count < MAX_RETRIES
         ch.basic_nack(delivery_tag=method.delivery_tag, requeue=requeue)
 

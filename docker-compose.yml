@@ -41,13 +41,17 @@ services:
     ports:
       - "8001:8001"
     environment:
-      RABBITMQ_URL:     amqp://${RABBITMQ_USER:-deploypulse}:${RABBITMQ_PASS:-deploypulse_secret}@rabbitmq:5672/
-      VALIDATION_HOST:  validation_service
-      VALIDATION_PORT:  "50051"
-      RATE_LIMIT:       ${RATE_LIMIT:-30/minute}
-      DB_PATH:          /app/data/requests.db
-      FREEZE_WINDOWS:   ${FREEZE_WINDOWS:-22-24,0-4}
-      CONFLICT_SERVICES: ${CONFLICT_SERVICES:-payment-service}
+      RABBITMQ_URL:        amqp://${RABBITMQ_USER:-deploypulse}:${RABBITMQ_PASS:-deploypulse_secret}@rabbitmq:5672/
+      VALIDATION_HOST:     validation_service
+      VALIDATION_PORT:     "50051"
+      RATE_LIMIT:          ${RATE_LIMIT:-30/minute}
+      DB_PATH:             /app/data/requests.db
+      FREEZE_WINDOWS:      ${FREEZE_WINDOWS:-22-24,0-4}
+      CONFLICT_SERVICES:   ${CONFLICT_SERVICES:-payment-service}
+      ADMIN_PASSWORD:      ${ADMIN_PASSWORD:-admin123}
+      APPROVER_PASSWORD:   ${APPROVER_PASSWORD:-approver2024}
+      DEVELOPER_PASSWORD:  ${DEVELOPER_PASSWORD:-dev2024}
+      JWT_SECRET:          ${JWT_SECRET:-deploypulse-dev-secret-change-in-prod}
     volumes:
       - request_data:/app/data
     depends_on:
@@ -100,12 +104,42 @@ services:
     build: ./dashboard
     restart: unless-stopped
     ports:
-      - "8080:80"
+      - "8088:443"
+      - "8089:80"
     depends_on:
       request_service:
         condition: service_healthy
+
+  prometheus:
+    image: prom/prometheus:v2.52.0
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=7d"
+    depends_on:
+      request_service:
+        condition: service_healthy
+
+  grafana:
+    image: grafana/grafana:10.4.2
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP:     "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
 
 volumes:
   audit_data:
   request_data:
   approval_data:
+  grafana_data:

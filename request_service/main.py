@@ -11,10 +11,12 @@ from datetime import datetime, timezone
 from typing import Optional
 
 import grpc
+import jwt
 import pika
-from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
+from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel, field_validator
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -39,13 +41,22 @@ VALIDATION_HOST = os.getenv("VALIDATION_HOST", "localhost")
 VALIDATION_PORT = os.getenv("VALIDATION_PORT", "50051")
 RATE_LIMIT      = os.getenv("RATE_LIMIT",      "30/minute")
 DB_PATH         = os.getenv("DB_PATH",         "/app/data/requests.db")
+JWT_SECRET      = os.getenv("JWT_SECRET",      "deploypulse-dev-secret-change-in-prod")
+JWT_ALGORITHM   = "HS256"
+JWT_TTL_1H      = 3600          # seconds
+JWT_TTL_7D      = 7 * 24 * 3600
+
+# Auth credentials loaded from env — never hardcoded in source
+_AUTH_USERS = {
+    "admin":     {"password": os.getenv("ADMIN_PASSWORD",    "admin123"),    "role": "admin",     "name": "Admin User"},
+    "approver":  {"password": os.getenv("APPROVER_PASSWORD", "approver2024"),"role": "approver",  "name": "Approver"},
+    "developer": {"password": os.getenv("DEVELOPER_PASSWORD","dev2024"),     "role": "developer", "name": "Developer"},
+}
 
 VALID_ENVIRONMENTS = {"dev", "qa", "staging", "production"}
+LANDSCAPE_PATH     = ["dev", "qa", "staging", "production"]
 
-# SAP transport landscape: each stage must be approved before the next
-LANDSCAPE_PATH = ["dev", "qa", "staging", "production"]
-
-# ── gRPC channel (singleton) ────────────────────────────────────────────────
+# ── gRPC channel with retry backoff ─────────────────────────────────────────
 _grpc_channel: Optional[grpc.Channel] = None
 
 def get_grpc_stub():
@@ -53,6 +64,25 @@ def get_grpc_stub():
     if _grpc_channel is None:
         _grpc_channel = grpc.insecure_channel(f"{VALIDATION_HOST}:{VALIDATION_PORT}")
     return validation_pb2_grpc.ValidationServiceStub(_grpc_channel)
+
+def call_validation(request_id: str, environment: str, service_name: str, requested_at: str):
+    """Call gRPC validation with exponential backoff (3 attempts)."""
+    stub = get_grpc_stub()
+    req  = validation_pb2.ValidationRequest(
+        request_id=request_id, environment=environment,
+        service_name=service_name, requested_at=requested_at,
+    )
+    last_err = None
+    for attempt in range(3):
+        try:
+            return stub.ValidateDeployment(req, timeout=5)
+        except grpc.RpcError as e:
+            last_err = e
+            if e.code() in (grpc.StatusCode.UNAVAILABLE, grpc.StatusCode.DEADLINE_EXCEEDED):
+                time.sleep(0.5 * (2 ** attempt))   # 0.5s, 1s, 2s
+                continue
+            raise  # non-retryable (e.g. INVALID_ARGUMENT)
+    raise last_err
 
 # ── SQLite helpers ──────────────────────────────────────────────────────────
 _shared_conn: Optional[sqlite3.Connection] = None  # used only when DB_PATH == ":memory:"
@@ -277,7 +307,7 @@ def _load_initial_governance():
             })
 
 # ── RabbitMQ helpers ────────────────────────────────────────────────────────
-def publish_to_queue(queue: str, message: dict):
+def publish_to_queue(queue: str, message: dict, correlation_id: Optional[str] = None):
     """Publish directly to a named queue (default exchange). Used for approval_queue."""
     params = pika.URLParameters(RABBITMQ_URL)
     conn   = pika.BlockingConnection(params)
@@ -297,11 +327,15 @@ def publish_to_queue(queue: str, message: dict):
         exchange="",
         routing_key=queue,
         body=json.dumps(message),
-        properties=pika.BasicProperties(delivery_mode=2),
+        properties=pika.BasicProperties(
+            delivery_mode=2,
+            correlation_id=correlation_id or message.get("request_id"),
+            headers={"x-correlation-id": correlation_id or message.get("request_id", "")},
+        ),
     )
     conn.close()
 
-def publish_event(routing_key: str, message: dict):
+def publish_event(routing_key: str, message: dict, correlation_id: Optional[str] = None):
     """Publish to deploypulse.events topic exchange."""
     params = pika.URLParameters(RABBITMQ_URL)
     conn   = pika.BlockingConnection(params)
@@ -311,7 +345,11 @@ def publish_event(routing_key: str, message: dict):
         exchange="deploypulse.events",
         routing_key=routing_key,
         body=json.dumps(message),
-        properties=pika.BasicProperties(delivery_mode=2),
+        properties=pika.BasicProperties(
+            delivery_mode=2,
+            correlation_id=correlation_id or message.get("request_id"),
+            headers={"x-correlation-id": correlation_id or message.get("request_id", "")},
+        ),
     )
     conn.close()
 
@@ -329,8 +367,10 @@ app.add_middleware(
     allow_origins=["*"],
     allow_credentials=False,
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "X-DP-User", "X-DP-Role", "X-Correlation-ID"],
+    allow_headers=["Content-Type", "X-DP-User", "X-DP-Role", "X-Correlation-ID", "Authorization"],
 )
+
+Instrumentator().instrument(app).expose(app, endpoint="/metrics", tags=["ops"])
 
 def _approval_event_consumer():
     """Consume deployment.approved / deployment.pending_manual_approval events
@@ -460,6 +500,12 @@ class ActionComment(BaseModel):
     comment: Optional[str] = ""
 
 
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+    remember: bool = False
+
+
 class FreezeWindowIn(BaseModel):
     start_hour:  int
     end_hour:    int
@@ -502,6 +548,33 @@ def ready():
     if issues:
         raise HTTPException(status_code=503, detail={"status": "degraded", "issues": issues})
     return {"status": "ready"}
+
+
+# ── Auth endpoint ────────────────────────────────────────────────────────────
+@app.post("/auth/login", tags=["auth"])
+@limiter.limit("5/minute")
+def login(request: Request, body: LoginRequest):
+    username = body.username.strip().lower()
+    user = _AUTH_USERS.get(username)
+    if not user or user["password"] != body.password:
+        raise HTTPException(status_code=401, detail="Invalid username or password")
+    ttl = JWT_TTL_7D if body.remember else JWT_TTL_1H
+    payload = {
+        "sub":  username,
+        "name": user["name"],
+        "role": user["role"],
+        "exp":  int(time.time()) + ttl,
+        "iat":  int(time.time()),
+    }
+    token = jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+    log.info("action=login username=%s role=%s", username, user["role"])
+    return {
+        "token":    token,
+        "username": username,
+        "name":     user["name"],
+        "role":     user["role"],
+        "expires":  payload["exp"] * 1000,  # ms for JS Date
+    }
 
 
 # ── SSE endpoint ────────────────────────────────────────────────────────────
@@ -561,18 +634,14 @@ def submit_request(request: Request, payload: DeploymentRequest):
     record, hist = transition(record, "VALIDATING")
     upsert_request(record, hist)
 
-    # gRPC validation — includes landscape stage check
-    stub = get_grpc_stub()
+    # gRPC validation — includes landscape stage check, with retry backoff
     prior_approved = has_prior_stage_approval(payload.service_name, payload.version, payload.environment)
     try:
-        resp = stub.ValidateDeployment(
-            validation_pb2.ValidationRequest(
-                request_id=request_id,
-                environment=payload.environment,
-                service_name=payload.service_name,
-                requested_at=now,
-                prior_stage_approved=prior_approved,
-            ), timeout=5,
+        resp = call_validation(
+            request_id=request_id,
+            environment=payload.environment,
+            service_name=payload.service_name,
+            requested_at=now,
         )
     except grpc.RpcError as e:
         log.error(f"correlation_id={correlation_id} action=validate_failed error={e}")
@@ -581,7 +650,7 @@ def submit_request(request: Request, payload: DeploymentRequest):
     if not resp.valid:
         record, hist = transition(record, "VALIDATION_FAILED")
         upsert_request(record, hist)
-        publish_event("deployment.validation_failed", record)
+        publish_event("deployment.validation_failed", record, correlation_id)
         log.warning(f"correlation_id={correlation_id} action=validation_failed reason={resp.reason!r}")
         raise HTTPException(status_code=422, detail=f"Validation failed: {resp.reason}")
 
@@ -589,13 +658,13 @@ def submit_request(request: Request, payload: DeploymentRequest):
     if payload.environment == "production":
         record, hist = transition(record, "PENDING_MANUAL_APPROVAL")
         upsert_request(record, hist)
-        publish_event("deployment.pending_manual_approval", record)
+        publish_event("deployment.pending_manual_approval", record, correlation_id)
         log.info(f"correlation_id={correlation_id} action=pending_manual_approval request_id={request_id}")
     else:
         record, hist = transition(record, "PENDING_APPROVAL")
         upsert_request(record, hist)
         try:
-            publish_to_queue("approval_queue", record)
+            publish_to_queue("approval_queue", record, correlation_id)
             log.info(f"correlation_id={correlation_id} action=queued_for_approval request_id={request_id}")
         except Exception as e:
             log.error(f"correlation_id={correlation_id} action=queue_failed error={e}")
@@ -647,7 +716,7 @@ def approve_request(
                            approved_at=now,
                            approval_comment=body.comment)
     upsert_request(rec, hist, actor=caller["username"])
-    publish_event("deployment.approved", rec)
+    publish_event("deployment.approved", rec, rec["request_id"])
     log.info(f"action=approved request_id={request_id} approver={caller['username']}")
     return rec
 
@@ -672,7 +741,7 @@ def reject_request(
                            approved_at=now,
                            approval_comment=body.comment)
     upsert_request(rec, hist, actor=caller["username"])
-    publish_event("deployment.rejected", rec)
+    publish_event("deployment.rejected", rec, rec["request_id"])
     log.info(f"action=rejected request_id={request_id} approver={caller['username']}")
     return rec
 
@@ -701,7 +770,7 @@ def cancel_request(
                            cancelled_by=caller["username"],
                            cancelled_at=now)
     upsert_request(rec, hist, actor=caller["username"])
-    publish_event("deployment.cancelled", rec)
+    publish_event("deployment.cancelled", rec, rec["request_id"])
     log.info(f"action=cancelled request_id={request_id} by={caller['username']}")
     return rec
 

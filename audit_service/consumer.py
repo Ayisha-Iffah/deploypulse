@@ -45,7 +45,9 @@ def get_db():
 
 
 def process(ch, method, properties, body):
-    delivery_count = (properties.headers or {}).get("x-delivery-count", 0) if properties.headers else 0
+    headers        = (properties.headers or {}) if properties else {}
+    delivery_count = int(headers.get("x-delivery-count", 0))
+    correlation_id = headers.get("x-correlation-id") or (properties.correlation_id if properties else None) or "unknown"
     try:
         outcome    = json.loads(body)
         request_id = outcome.get("request_id")
@@ -76,13 +78,13 @@ def process(ch, method, properties, body):
             conn.close()
 
         log.info(
-            f"action=audit_logged request_id={request_id} "
+            f"action=audit_logged correlation_id={correlation_id} request_id={request_id} "
             f"decision={outcome.get('decision')} timestamp={now}"
         )
         ch.basic_ack(delivery_tag=method.delivery_tag)
 
     except Exception as e:
-        log.error(f"action=process_error error={e}")
+        log.error(f"action=process_error correlation_id={correlation_id} error={e}")
         requeue = delivery_count < MAX_RETRIES
         ch.basic_nack(delivery_tag=method.delivery_tag, requeue=requeue)
 
