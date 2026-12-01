@@ -242,6 +242,18 @@
       transition: border-color .15s, box-shadow .15s;
     }
     input::placeholder { color: var(--text-dim); }
+    input[type="checkbox"] {
+      appearance: auto;
+      width: auto;
+      height: auto;
+      padding: 0;
+      border: none;
+      background: none;
+      box-shadow: none;
+      accent-color: var(--red);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
     input:focus, select:focus {
       outline: none;
       border-color: var(--blue);
@@ -445,6 +457,7 @@
     .b-validating { background: var(--blue-bg);   color: var(--blue); border-color: var(--blue-border); animation: blink 1.4s ease-in-out infinite; }
     .b-completed  { background: var(--green-bg);  color: #3fb950; border-color: var(--green-border); font-weight: 700; }
     .b-cancelled  { background: var(--surface-hi); color: var(--text-dim); border-color: var(--border); }
+    .b-emergency  { background: var(--red-bg); color: #ff7b72; border-color: var(--red-border); font-weight: 700; }
 
     .mono { font-family: ui-monospace, monospace; font-size: .75rem; color: var(--text-muted); }
     .svc  { font-weight: 600; color: var(--text); }
@@ -779,13 +792,32 @@
               </div>
               <div class="fgroup" style="margin-top:.75rem">
                 <label for="notes">
-                  Notes <span class="opt-label">(optional)</span>
+                  Notes <span class="opt-label" id="notesOptLabel">(optional)</span><span class="req-star" id="notesReqStar" aria-hidden="true" style="display:none">*</span>
                 </label>
                 <input
                   id="notes" name="notes" type="text"
                   placeholder="Brief description of this change"
                   autocomplete="off"
                 />
+                <span class="field-err" id="notesErr" role="alert">Required for emergency requests</span>
+              </div>
+
+              <!-- Emergency Change toggle -->
+              <div class="fgroup" style="margin-top:.75rem">
+                <label for="emergencyChk" style="display:flex;align-items:center;gap:.5rem;cursor:pointer;text-transform:none;letter-spacing:0;font-size:.8125rem;font-weight:500;color:var(--text)">
+                  <input id="emergencyChk" name="is_emergency" type="checkbox"
+                    style="width:auto;accent-color:var(--red);cursor:pointer;flex-shrink:0"
+                    onchange="onEmergencyChange()" aria-describedby="emergencyWarn"
+                  />
+                  <span>Emergency Change <span style="color:var(--text-dim);font-size:.6875rem;font-weight:400">(fast-track — bypasses freeze windows)</span></span>
+                </label>
+              </div>
+              <div class="prod-warn" id="emergencyWarn" role="alert" aria-live="polite">
+                <span class="prod-warn-icon" aria-hidden="true">⚠</span>
+                <span>
+                  <strong>Emergency fast-track activated.</strong>
+                  Freeze window checks will be bypassed. A mandatory reason in the Notes field is required.
+                </span>
               </div>
 
               <!-- Production warning: shown when production selected -->
@@ -1068,6 +1100,17 @@
     warn.classList.toggle('visible', v === 'production');
   }
 
+  function onEmergencyChange() {
+    const checked = document.getElementById('emergencyChk').checked;
+    document.getElementById('emergencyWarn').classList.toggle('visible', checked);
+    document.getElementById('notesOptLabel').style.display = checked ? 'none' : '';
+    document.getElementById('notesReqStar').style.display  = checked ? '' : 'none';
+    if (!checked) {
+      document.getElementById('notes').removeAttribute('aria-invalid');
+      document.getElementById('notesErr').classList.remove('visible');
+    }
+  }
+
   /* ════════════════════════════════════════
      Form validation + submit
   ════════════════════════════════════════ */
@@ -1090,6 +1133,10 @@
     const errMap = { svcName:'svcErr', version:'verErr', requester:'reqErr' };
     document.getElementById(id).addEventListener('input', () => clearFieldError(id, errMap[id]));
   });
+  document.getElementById('notes').addEventListener('input', () => {
+    document.getElementById('notes').removeAttribute('aria-invalid');
+    document.getElementById('notesErr').classList.remove('visible');
+  });
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -1098,10 +1145,19 @@
     const v1 = validateField('svcName',   'svcErr');
     const v2 = validateField('version',   'verErr');
     const v3 = validateField('requester', 'reqErr');
-    if (!v1 || !v2 || !v3) {
+    const isEmergency = document.getElementById('emergencyChk').checked;
+    const notesVal    = document.getElementById('notes').value.trim();
+    let v4 = true;
+    if (isEmergency && !notesVal) {
+      v4 = false;
+      document.getElementById('notes').setAttribute('aria-invalid', 'true');
+      document.getElementById('notesErr').classList.add('visible');
+    }
+    if (!v1 || !v2 || !v3 || !v4) {
       if (!v1) document.getElementById('svcName').focus();
       else if (!v2) document.getElementById('version').focus();
-      else document.getElementById('requester').focus();
+      else if (!v3) document.getElementById('requester').focus();
+      else document.getElementById('notes').focus();
       return;
     }
 
@@ -1110,7 +1166,8 @@
       environment:  document.getElementById('envSel').value,
       version:      document.getElementById('version').value.trim(),
       requester:    document.getElementById('requester').value.trim(),
-      notes:        document.getElementById('notes').value.trim(),
+      notes:        notesVal,
+      is_emergency: isEmergency,
     };
 
     submitting = true;
@@ -1132,6 +1189,9 @@
         showAlert('ok', '✓', `Request accepted — ID ${data.request_id.slice(0,8)}… · Status: ${data.status}`);
         document.getElementById('reqForm').reset();
         document.getElementById('prodWarn').classList.remove('visible');
+        document.getElementById('emergencyWarn').classList.remove('visible');
+        document.getElementById('notesOptLabel').style.display = '';
+        document.getElementById('notesReqStar').style.display  = 'none';
         setTimeout(loadRequests, 500);
       } else if (res.status === 422) {
         showAlert('err', '✕', data.detail || 'Validation failed — request blocked.');
@@ -1452,7 +1512,7 @@
           <td>${envChip(r.environment)}</td>
           <td class="dim">${escHtml(r.version)}</td>
           <td class="dim">${escHtml(r.requester)}</td>
-          <td>${statusBadge(r.status)}</td>
+          <td>${statusBadge(r.status)}${r.is_emergency ? '&nbsp;<span class="badge b-emergency" title="SAP Emergency Change">⚡ Emergency</span>' : ''}</td>
           <td class="dim" title="${full}">${ago(r.created_at)}</td>
         </tr>
         <tr class="detail-row" id="${uid}" aria-hidden="true">
@@ -1478,6 +1538,10 @@
                 <div class="dkv">
                   <span class="dk">Notes</span>
                   <span class="dv">${r.notes ? escHtml(r.notes) : '<span style="color:var(--text-dim)">—</span>'}</span>
+                </div>
+                <div class="dkv">
+                  <span class="dk">Emergency</span>
+                  <span class="dv">${r.is_emergency ? '<span class="badge b-emergency">⚡ Emergency Change</span>' : '<span style="color:var(--text-dim)">No</span>'}</span>
                 </div>
               </div>
               ${cancelBtn ? `<div class="detail-actions">${cancelBtn}</div>` : ''}

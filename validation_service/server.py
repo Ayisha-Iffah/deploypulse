@@ -52,10 +52,17 @@ class ValidationServicer(validation_pb2_grpc.ValidationServiceServicer):
         log.info(
             f"action=validate request_id={request.request_id} "
             f"service={request.service_name} env={env} "
-            f"prior_stage_approved={request.prior_stage_approved}"
+            f"prior_stage_approved={request.prior_stage_approved} "
+            f"is_emergency={request.is_emergency}"
         )
 
-        # SAP Landscape check — must pass through each stage in order
+        if request.is_emergency:
+            log.warning(
+                f"action=emergency_fast_track request_id={request.request_id} "
+                f"service={request.service_name} env={env} — freeze window bypassed"
+            )
+
+        # SAP Landscape check — always enforced, even for emergency changes
         if env in LANDSCAPE_PREREQUISITES:
             prior_stage = LANDSCAPE_PREREQUISITES[env]
             if not request.prior_stage_approved:
@@ -70,8 +77,8 @@ class ValidationServicer(validation_pb2_grpc.ValidationServiceServicer):
                 )
                 return validation_pb2.ValidationResponse(valid=False, reason=reason)
 
-        # Freeze window check (production only)
-        if env == "production":
+        # Freeze window check (production only) — bypassed for emergency changes
+        if env == "production" and not request.is_emergency:
             for start, end in FREEZE_WINDOWS:
                 in_window = (start <= now_hour < end) if start < end else (now_hour >= start or now_hour < end)
                 if in_window:
@@ -82,7 +89,7 @@ class ValidationServicer(validation_pb2_grpc.ValidationServiceServicer):
                     log.warning(f"action=blocked reason=freeze_window request_id={request.request_id}")
                     return validation_pb2.ValidationResponse(valid=False, reason=reason)
 
-        # Conflict lock check
+        # Conflict lock check — always enforced, even for emergency changes
         if request.service_name in CONFLICT_SERVICES:
             reason = f"Service '{request.service_name}' is currently locked due to an active conflict."
             log.warning(f"action=blocked reason=conflict_lock service={request.service_name}")
