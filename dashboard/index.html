@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeployPulse Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+    header {
+      background: #1e293b;
+      padding: 1.2rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      border-bottom: 1px solid #334155;
+    }
+    header h1 { font-size: 1.5rem; font-weight: 700; color: #38bdf8; }
+    header span { font-size: 0.85rem; color: #94a3b8; }
+    .container { max-width: 1100px; margin: 2rem auto; padding: 0 1.5rem; }
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 1rem;
+    }
+
+    /* Submit form */
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    label { display: block; font-size: 0.8rem; color: #94a3b8; margin-bottom: 0.3rem; }
+    input, select, textarea {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      color: #e2e8f0;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.9rem;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #38bdf8;
+    }
+    .full-width { grid-column: 1 / -1; }
+    .btn {
+      margin-top: 1rem;
+      padding: 0.6rem 1.5rem;
+      background: #38bdf8;
+      color: #0f172a;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: background 0.2s;
+    }
+    .btn:hover { background: #7dd3fc; }
+    .btn:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
+
+    #submitResult {
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .result-ok { background: #064e3b; color: #6ee7b7; border: 1px solid #059669; }
+    .result-err { background: #450a0a; color: #fca5a5; border: 1px solid #dc2626; }
+
+    /* Requests table */
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th {
+      text-align: left;
+      padding: 0.6rem 0.75rem;
+      background: #0f172a;
+      color: #64748b;
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid #334155;
+    }
+    td { padding: 0.65rem 0.75rem; border-bottom: 1px solid #1e293b; }
+    tr:hover td { background: #1e293b; }
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-pending { background: #1e3a5f; color: #93c5fd; }
+    .badge-approved { background: #064e3b; color: #6ee7b7; }
+    .badge-rejected { background: #450a0a; color: #fca5a5; }
+    .badge-blocked { background: #3b1f07; color: #fdba74; }
+
+    .refresh-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+    .refresh-row .btn { margin-top: 0; padding: 0.4rem 1rem; font-size: 0.8rem; }
+    #lastUpdated { font-size: 0.8rem; color: #64748b; }
+
+    /* Architecture diagram */
+    .arch { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 1rem 0; }
+    .arch-node {
+      background: #1e3a5f;
+      border: 1px solid #3b82f6;
+      border-radius: 8px;
+      padding: 0.6rem 1rem;
+      font-size: 0.8rem;
+      text-align: center;
+      min-width: 110px;
+      color: #bfdbfe;
+    }
+    .arch-node.grpc { background: #2d1b69; border-color: #7c3aed; color: #ddd6fe; }
+    .arch-node.mq { background: #064e3b; border-color: #059669; color: #a7f3d0; }
+    .arch-arrow { color: #64748b; font-size: 1.2rem; }
+    .arch-label { font-size: 0.7rem; color: #64748b; text-align: center; }
+    .arch-stack { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
+
+    .empty-state { color: #64748b; text-align: center; padding: 2rem; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>&#9889; DeployPulse</h1>
+    <span>Enterprise Deployment Governance Platform</span>
+  </header>
+
+  <div class="container">
+
+    <!-- Submit form -->
+    <div class="card">
+      <div class="section-title">Submit Deployment Request</div>
+      <div class="form-grid">
+        <div>
+          <label>Service Name</label>
+          <input id="svcName" placeholder="e.g. payment-service" />
+        </div>
+        <div>
+          <label>Environment</label>
+          <select id="env">
+            <option value="dev">dev</option>
+            <option value="qa">qa</option>
+            <option value="staging">staging</option>
+            <option value="production">production</option>
+          </select>
+        </div>
+        <div>
+          <label>Version</label>
+          <input id="version" placeholder="e.g. v2.3.1" />
+        </div>
+        <div>
+          <label>Requester</label>
+          <input id="requester" placeholder="e.g. ayisha.iffah" />
+        </div>
+        <div class="full-width">
+          <label>Notes (optional)</label>
+          <input id="notes" placeholder="Brief description of change..." />
+        </div>
+      </div>
+      <button class="btn" id="submitBtn" onclick="submitRequest()">Submit Request</button>
+      <div id="submitResult"></div>
+    </div>
+
+    <!-- Requests list -->
+    <div class="card">
+      <div class="refresh-row">
+        <div class="section-title" style="margin:0">Deployment Requests</div>
+        <div style="display:flex;gap:1rem;align-items:center">
+          <span id="lastUpdated"></span>
+          <button class="btn" onclick="loadRequests()">&#8635; Refresh</button>
+        </div>
+      </div>
+      <div id="requestsTable">
+        <div class="empty-state">Loading requests...</div>
+      </div>
+    </div>
+
+    <!-- Architecture -->
+    <div class="card">
+      <div class="section-title">Architecture Overview</div>
+      <div class="arch">
+        <div class="arch-stack">
+          <div class="arch-node">Developer<br/><small>HTTP POST</small></div>
+        </div>
+        <div class="arch-arrow">&#8594;</div>
+        <div class="arch-stack">
+          <div class="arch-node">Request Service<br/><small>FastAPI REST</small></div>
+          <div class="arch-label">:8001</div>
+        </div>
+        <div class="arch-arrow">&#8594;</div>
+        <div class="arch-stack">
+          <div class="arch-node grpc">Validation Service<br/><small>gRPC sync</small></div>
+          <div class="arch-label">:50051</div>
+        </div>
+        <div class="arch-arrow">&#8594;</div>
+        <div class="arch-stack">
+          <div class="arch-node mq">approval_queue<br/><small>RabbitMQ</small></div>
+        </div>
+        <div class="arch-arrow">&#8594;</div>
+        <div class="arch-stack">
+          <div class="arch-node">Approval Service<br/><small>Queue consumer</small></div>
+        </div>
+        <div class="arch-arrow">&#8594;</div>
+        <div class="arch-stack">
+          <div class="arch-node mq">notification_queue<br/>audit_queue</div>
+          <div class="arch-label">RabbitMQ fanout</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const API = "http://localhost:8001";
+
+    async function submitRequest() {
+      const btn = document.getElementById("submitBtn");
+      const resultEl = document.getElementById("submitResult");
+      const payload = {
+        service_name: document.getElementById("svcName").value.trim(),
+        environment: document.getElementById("env").value,
+        version: document.getElementById("version").value.trim(),
+        requester: document.getElementById("requester").value.trim(),
+        notes: document.getElementById("notes").value.trim(),
+      };
+      if (!payload.service_name || !payload.version || !payload.requester) {
+        showResult("Please fill in Service Name, Version, and Requester.", false);
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = "Submitting...";
+      try {
+        const res = await fetch(`${API}/requests`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showResult(`&#10003; Request submitted! ID: ${data.request_id} | Status: ${data.status}`, true);
+          loadRequests();
+        } else {
+          showResult(`&#10007; ${data.detail || "Submission failed."}`, false);
+        }
+      } catch (e) {
+        showResult(`&#10007; Could not reach Request Service. Is Docker Compose running? (${e.message})`, false);
+      }
+      btn.disabled = false;
+      btn.textContent = "Submit Request";
+    }
+
+    function showResult(msg, ok) {
+      const el = document.getElementById("submitResult");
+      el.innerHTML = msg;
+      el.className = ok ? "result-ok" : "result-err";
+      el.style.display = "block";
+    }
+
+    function statusBadge(status) {
+      const s = (status || "").toUpperCase();
+      if (s.includes("APPROVED")) return `<span class="badge badge-approved">${status}</span>`;
+      if (s.includes("REJECTED") || s.includes("BLOCKED")) return `<span class="badge badge-rejected">${status}</span>`;
+      if (s.includes("PENDING")) return `<span class="badge badge-pending">${status}</span>`;
+      return `<span class="badge badge-blocked">${status}</span>`;
+    }
+
+    async function loadRequests() {
+      const tableEl = document.getElementById("requestsTable");
+      try {
+        const res = await fetch(`${API}/requests`);
+        const data = await res.json();
+        if (!data.length) {
+          tableEl.innerHTML = `<div class="empty-state">No deployment requests yet. Submit one above.</div>`;
+        } else {
+          const rows = data.map(r => `
+            <tr>
+              <td style="font-family:monospace;font-size:0.78rem;color:#64748b">${r.request_id.slice(0,8)}...</td>
+              <td>${r.service_name}</td>
+              <td><code style="background:#0f172a;padding:2px 6px;border-radius:4px">${r.environment}</code></td>
+              <td>${r.version}</td>
+              <td>${r.requester}</td>
+              <td>${statusBadge(r.status)}</td>
+              <td style="color:#64748b;font-size:0.8rem">${new Date(r.created_at).toLocaleString()}</td>
+            </tr>
+          `).join("");
+          tableEl.innerHTML = `
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th><th>Service</th><th>Env</th><th>Version</th>
+                  <th>Requester</th><th>Status</th><th>Submitted</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          `;
+        }
+        document.getElementById("lastUpdated").textContent = `Updated ${new Date().toLocaleTimeString()}`;
+      } catch (e) {
+        tableEl.innerHTML = `<div class="empty-state">Could not load requests (is the API running?)</div>`;
+      }
+    }
+
+    loadRequests();
+    setInterval(loadRequests, 10000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+version: "3.9"
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  request_service:
+    build: ./request_service
+    ports:
+      - "8001:8001"
+    environment:
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      VALIDATION_HOST: validation_service
+      VALIDATION_PORT: 50051
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      validation_service:
+        condition: service_started
+
+  validation_service:
+    build: ./validation_service
+    ports:
+      - "50051:50051"
+
+  approval_service:
+    build: ./approval_service
+    environment:
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  notification_service:
+    build: ./notification_service
+    environment:
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  audit_service:
+    build: ./audit_service
+    environment:
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+    volumes:
+      - audit_data:/app/data
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  dashboard:
+    build: ./dashboard
+    ports:
+      - "8080:80"
+
+volumes:
+  audit_data:

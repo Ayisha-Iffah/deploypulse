@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package deploypulse;
+
+service ValidationService {
+  rpc ValidateDeployment (ValidationRequest) returns (ValidationResponse);
+}
+
+message ValidationRequest {
+  string request_id = 1;
+  string environment = 2;
+  string service_name = 3;
+  string requested_at = 4;
+}
+
+message ValidationResponse {
+  bool valid = 1;
+  string reason = 2;
+}
