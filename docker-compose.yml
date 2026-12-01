@@ -1,59 +1,87 @@
-version: "3.9"
-
 services:
   rabbitmq:
     image: rabbitmq:3-management
+    restart: unless-stopped
     ports:
       - "5672:5672"
       - "15672:15672"
     environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-deploypulse}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-deploypulse_secret}
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 20s
+
+  validation_service:
+    build:
+      context: .
+      dockerfile: validation_service/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "50051:50051"
+    environment:
+      FREEZE_WINDOWS:    ${FREEZE_WINDOWS:-22-24,0-4}
+      CONFLICT_SERVICES: ${CONFLICT_SERVICES:-payment-service}
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import grpc; from grpc_health.v1 import health_pb2, health_pb2_grpc; ch=grpc.insecure_channel('localhost:50051'); stub=health_pb2_grpc.HealthStub(ch); resp=stub.Check(health_pb2.HealthCheckRequest(service=''),timeout=2); exit(0 if resp.status==1 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
   request_service:
-    build: ./request_service
+    build:
+      context: .
+      dockerfile: request_service/Dockerfile
+    restart: unless-stopped
     ports:
       - "8001:8001"
     environment:
-      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
-      VALIDATION_HOST: validation_service
-      VALIDATION_PORT: 50051
+      RABBITMQ_URL:     amqp://${RABBITMQ_USER:-deploypulse}:${RABBITMQ_PASS:-deploypulse_secret}@rabbitmq:5672/
+      VALIDATION_HOST:  validation_service
+      VALIDATION_PORT:  "50051"
+      RATE_LIMIT:       ${RATE_LIMIT:-30/minute}
     depends_on:
       rabbitmq:
         condition: service_healthy
       validation_service:
-        condition: service_started
-
-  validation_service:
-    build: ./validation_service
-    ports:
-      - "50051:50051"
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:8001/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
 
   approval_service:
     build: ./approval_service
+    restart: unless-stopped
     environment:
-      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-deploypulse}:${RABBITMQ_PASS:-deploypulse_secret}@rabbitmq:5672/
     depends_on:
       rabbitmq:
         condition: service_healthy
 
   notification_service:
     build: ./notification_service
+    restart: unless-stopped
     environment:
-      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-deploypulse}:${RABBITMQ_PASS:-deploypulse_secret}@rabbitmq:5672/
     depends_on:
       rabbitmq:
         condition: service_healthy
 
   audit_service:
     build: ./audit_service
+    restart: unless-stopped
     environment:
-      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-deploypulse}:${RABBITMQ_PASS:-deploypulse_secret}@rabbitmq:5672/
+      DB_PATH:      /app/data/audit.db
     volumes:
       - audit_data:/app/data
     depends_on:
@@ -62,8 +90,12 @@ services:
 
   dashboard:
     build: ./dashboard
+    restart: unless-stopped
     ports:
       - "8080:80"
+    depends_on:
+      request_service:
+        condition: service_healthy
 
 volumes:
   audit_data:
