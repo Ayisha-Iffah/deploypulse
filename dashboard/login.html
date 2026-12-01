@@ -294,7 +294,7 @@
             </div>
             <div style="display:flex;align-items:center;gap:.5rem">
               <span class="role-chip role-admin">Admin</span>
-              <button class="btn-signin" onclick="autofill('admin','admin123')" type="button">Sign in</button>
+              <button class="btn-signin" onclick="autofill('admin')" type="button">Select</button>
             </div>
           </div>
           <div class="demo-user">
@@ -306,7 +306,7 @@
             </div>
             <div style="display:flex;align-items:center;gap:.5rem">
               <span class="role-chip role-approver">Approver</span>
-              <button class="btn-signin" onclick="autofill('approver','approver2024')" type="button">Sign in</button>
+              <button class="btn-signin" onclick="autofill('approver')" type="button">Select</button>
             </div>
           </div>
           <div class="demo-user">
@@ -318,7 +318,7 @@
             </div>
             <div style="display:flex;align-items:center;gap:.5rem">
               <span class="role-chip role-dev">Developer</span>
-              <button class="btn-signin" onclick="autofill('developer','dev2024')" type="button">Sign in</button>
+              <button class="btn-signin" onclick="autofill('developer')" type="button">Select</button>
             </div>
           </div>
         </div>
@@ -341,11 +341,11 @@
     catch {}
   })();
 
-  function autofill(user, pwd) {
+  function autofill(user) {
     document.getElementById('username').value = user;
-    document.getElementById('password').value = pwd;
+    document.getElementById('password').value = '';
     clearErrors();
-    document.getElementById('loginBtn').focus();
+    document.getElementById('password').focus();
   }
 
   function togglePwd() {
