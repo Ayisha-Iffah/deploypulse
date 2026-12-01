@@ -137,7 +137,14 @@ def publish_to_queue(queue: str, message: dict):
     params = pika.URLParameters(RABBITMQ_URL)
     conn   = pika.BlockingConnection(params)
     ch     = conn.channel()
-    ch.queue_declare(queue=queue, durable=True)
+    ch.queue_declare(
+        queue=queue,
+        durable=True,
+        arguments={
+            "x-dead-letter-exchange":    "deploypulse.dlx",
+            "x-dead-letter-routing-key": f"{queue}.dlq",
+        },
+    )
     ch.basic_publish(
         exchange="",
         routing_key=queue,
