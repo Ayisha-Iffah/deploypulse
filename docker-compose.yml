@@ -62,9 +62,12 @@ services:
     build: ./approval_service
     restart: unless-stopped
     environment:
-      RABBITMQ_URL: amqp://${RABBITMQ_USER:-deploypulse}:${RABBITMQ_PASS:-deploypulse_secret}@rabbitmq:5672/
+      RABBITMQ_URL:        amqp://${RABBITMQ_USER:-deploypulse}:${RABBITMQ_PASS:-deploypulse_secret}@rabbitmq:5672/
+      REQUEST_SERVICE_URL: http://request_service:8001
     depends_on:
       rabbitmq:
+        condition: service_healthy
+      request_service:
         condition: service_healthy
 
   notification_service:
@@ -92,7 +95,7 @@ services:
     build: ./dashboard
     restart: unless-stopped
     ports:
-      - "8080:80"
+      - "8090:80"
     depends_on:
       request_service:
         condition: service_healthy
