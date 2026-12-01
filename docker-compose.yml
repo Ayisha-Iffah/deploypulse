@@ -41,13 +41,16 @@ services:
     ports:
       - "8001:8001"
     environment:
-      RABBITMQ_URL:     amqp://${RABBITMQ_USER:-deploypulse}:${RABBITMQ_PASS:-deploypulse_secret}@rabbitmq:5672/
-      VALIDATION_HOST:  validation_service
-      VALIDATION_PORT:  "50051"
-      RATE_LIMIT:       ${RATE_LIMIT:-30/minute}
-      DB_PATH:          /app/data/requests.db
-      FREEZE_WINDOWS:   ${FREEZE_WINDOWS:-22-24,0-4}
-      CONFLICT_SERVICES: ${CONFLICT_SERVICES:-payment-service}
+      RABBITMQ_URL:        amqp://${RABBITMQ_USER:-deploypulse}:${RABBITMQ_PASS:-deploypulse_secret}@rabbitmq:5672/
+      VALIDATION_HOST:     validation_service
+      VALIDATION_PORT:     "50051"
+      RATE_LIMIT:          ${RATE_LIMIT:-30/minute}
+      DB_PATH:             /app/data/requests.db
+      FREEZE_WINDOWS:      ${FREEZE_WINDOWS:-22-24,0-4}
+      CONFLICT_SERVICES:   ${CONFLICT_SERVICES:-payment-service}
+      ADMIN_PASSWORD:      ${ADMIN_PASSWORD:-admin123}
+      APPROVER_PASSWORD:   ${APPROVER_PASSWORD:-approver2024}
+      DEVELOPER_PASSWORD:  ${DEVELOPER_PASSWORD:-dev2024}
     volumes:
       - request_data:/app/data
     depends_on:

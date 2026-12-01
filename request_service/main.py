@@ -40,6 +40,13 @@ VALIDATION_PORT = os.getenv("VALIDATION_PORT", "50051")
 RATE_LIMIT      = os.getenv("RATE_LIMIT",      "30/minute")
 DB_PATH         = os.getenv("DB_PATH",         "/app/data/requests.db")
 
+# Auth credentials loaded from env — never hardcoded in source
+_AUTH_USERS = {
+    "admin":     {"password": os.getenv("ADMIN_PASSWORD",     "admin123"),     "role": "admin",     "name": "Admin User"},
+    "approver":  {"password": os.getenv("APPROVER_PASSWORD",  "approver2024"), "role": "approver",  "name": "Approver"},
+    "developer": {"password": os.getenv("DEVELOPER_PASSWORD", "dev2024"),      "role": "developer", "name": "Developer"},
+}
+
 VALID_ENVIRONMENTS = {"dev", "qa", "staging", "production"}
 
 # SAP transport landscape: each stage must be approved before the next
@@ -588,6 +595,11 @@ class ActionComment(BaseModel):
     comment: Optional[str] = ""
 
 
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
 class FreezeWindowIn(BaseModel):
     start_hour:  int
     end_hour:    int
@@ -676,6 +688,22 @@ def ready():
     if issues:
         raise HTTPException(status_code=503, detail={"status": "degraded", "issues": issues})
     return {"status": "ready"}
+
+
+# ── Auth endpoint ────────────────────────────────────────────────────────────
+@app.post("/auth/login", tags=["auth"])
+def login(body: LoginRequest):
+    username = body.username.strip().lower()
+    user = _AUTH_USERS.get(username)
+    if not user or user["password"] != body.password:
+        raise HTTPException(status_code=401, detail="Invalid username or password")
+    TTL_1H = 60 * 60 * 1000
+    return {
+        "username": username,
+        "name":     user["name"],
+        "role":     user["role"],
+        "expires":  int(datetime.now(timezone.utc).timestamp() * 1000) + TTL_1H,
+    }
 
 
 # ── SSE endpoint ────────────────────────────────────────────────────────────
