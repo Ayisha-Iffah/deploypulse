@@ -42,6 +42,9 @@ DB_PATH         = os.getenv("DB_PATH",         "/app/data/requests.db")
 
 VALID_ENVIRONMENTS = {"dev", "qa", "staging", "production"}
 
+# SAP transport landscape: each stage must be approved before the next
+LANDSCAPE_PATH = ["dev", "qa", "staging", "production"]
+
 # ── gRPC channel (singleton) ────────────────────────────────────────────────
 _grpc_channel: Optional[grpc.Channel] = None
 
@@ -171,6 +174,25 @@ def load_history(request_id: str) -> list[dict]:
     ).fetchall()
     if DB_PATH != ":memory:": conn.close()
     return [dict(r) for r in rows]
+
+def has_prior_stage_approval(service_name: str, version: str, target_env: str) -> bool:
+    """Check that service+version was APPROVED in the previous landscape stage."""
+    if target_env not in LANDSCAPE_PATH:
+        return True  # unknown env — let validation decide
+    idx = LANDSCAPE_PATH.index(target_env)
+    if idx == 0:
+        return True  # dev is the first stage, no prior stage needed
+    prior_stage = LANDSCAPE_PATH[idx - 1]
+    # Accept any status that can only be reached after an approval decision
+    post_approval = ("APPROVED", "DEPLOYING", "COMPLETED", "DEPLOYMENT_FAILED")
+    placeholders = ",".join("?" * len(post_approval))
+    conn = get_db()
+    row = conn.execute(
+        f"SELECT 1 FROM requests WHERE service_name=? AND version=? AND environment=? AND status IN ({placeholders}) LIMIT 1",
+        (service_name, version, prior_stage, *post_approval),
+    ).fetchone()
+    if DB_PATH != ":memory:": conn.close()
+    return row is not None
 
 # ── SSE broadcast ───────────────────────────────────────────────────────────
 _sse_subscribers: set = set()
@@ -485,8 +507,9 @@ def submit_request(request: Request, payload: DeploymentRequest):
     record, hist = transition(record, "VALIDATING")
     upsert_request(record, hist)
 
-    # gRPC validation
+    # gRPC validation — includes landscape stage check
     stub = get_grpc_stub()
+    prior_approved = has_prior_stage_approval(payload.service_name, payload.version, payload.environment)
     try:
         resp = stub.ValidateDeployment(
             validation_pb2.ValidationRequest(
@@ -494,6 +517,7 @@ def submit_request(request: Request, payload: DeploymentRequest):
                 environment=payload.environment,
                 service_name=payload.service_name,
                 requested_at=now,
+                prior_stage_approved=prior_approved,
             ), timeout=5,
         )
     except grpc.RpcError as e:

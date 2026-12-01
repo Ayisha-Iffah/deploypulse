@@ -32,18 +32,46 @@ CONFLICT_SERVICES = {s.strip() for s in _raw_cs.split(",") if s.strip()}
 log.info(f"freeze_windows={FREEZE_WINDOWS} conflict_services={CONFLICT_SERVICES}")
 
 
+# ── SAP transport landscape ─────────────────────────────────────────────────
+# Maps each environment to the stage that must be APPROVED before it
+LANDSCAPE_PREREQUISITES: dict[str, str] = {
+    "qa":         "dev",
+    "staging":    "qa",
+    "production": "staging",
+}
+
+log.info(f"landscape_prerequisites={LANDSCAPE_PREREQUISITES}")
+
+
 class ValidationServicer(validation_pb2_grpc.ValidationServiceServicer):
     def ValidateDeployment(self, request, context):
         now = datetime.now(timezone.utc)
         now_hour = now.hour
+        env = request.environment.lower()
 
         log.info(
             f"action=validate request_id={request.request_id} "
-            f"service={request.service_name} env={request.environment}"
+            f"service={request.service_name} env={env} "
+            f"prior_stage_approved={request.prior_stage_approved}"
         )
 
+        # SAP Landscape check — must pass through each stage in order
+        if env in LANDSCAPE_PREREQUISITES:
+            prior_stage = LANDSCAPE_PREREQUISITES[env]
+            if not request.prior_stage_approved:
+                reason = (
+                    f"SAP landscape violation: '{request.service_name}' "
+                    f"must be approved in '{prior_stage}' before promoting to '{env}'. "
+                    f"Follow the transport route: dev → qa → staging → production."
+                )
+                log.warning(
+                    f"action=blocked reason=landscape_violation "
+                    f"service={request.service_name} env={env} required_prior={prior_stage}"
+                )
+                return validation_pb2.ValidationResponse(valid=False, reason=reason)
+
         # Freeze window check (production only)
-        if request.environment.lower() == "production":
+        if env == "production":
             for start, end in FREEZE_WINDOWS:
                 in_window = (start <= now_hour < end) if start < end else (now_hour >= start or now_hour < end)
                 if in_window:
