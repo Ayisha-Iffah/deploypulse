@@ -88,6 +88,7 @@ def init_db():
             requester        TEXT NOT NULL,
             notes            TEXT DEFAULT '',
             is_emergency     INTEGER DEFAULT 0,
+            rfc_number       TEXT,
             status           TEXT NOT NULL,
             created_at       TEXT NOT NULL,
             updated_at       TEXT NOT NULL,
@@ -101,6 +102,11 @@ def init_db():
         CREATE INDEX IF NOT EXISTS idx_status    ON requests (status);
         CREATE INDEX IF NOT EXISTS idx_requester ON requests (requester);
         CREATE INDEX IF NOT EXISTS idx_created   ON requests (created_at);
+
+        CREATE TABLE IF NOT EXISTS rfc_sequence (
+            year    INTEGER PRIMARY KEY,
+            counter INTEGER NOT NULL DEFAULT 0
+        );
 
         CREATE TABLE IF NOT EXISTS status_history (
             id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -118,6 +124,7 @@ def init_db():
     for col, ddl in [
         ("is_emergency", "ALTER TABLE requests ADD COLUMN is_emergency INTEGER DEFAULT 0"),
         ("notes",        "ALTER TABLE requests ADD COLUMN notes TEXT DEFAULT ''"),
+        ("rfc_number",   "ALTER TABLE requests ADD COLUMN rfc_number TEXT"),
     ]:
         try:
             conn.execute(ddl)
@@ -125,6 +132,12 @@ def init_db():
             log.info(f"migration=add_column column={col}")
         except Exception:
             pass  # column already exists
+    # Create rfc index only after the column is guaranteed to exist
+    try:
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_rfc ON requests (rfc_number) WHERE rfc_number IS NOT NULL")
+        conn.commit()
+    except Exception:
+        pass
     if DB_PATH != ":memory:": conn.close()
 
 def upsert_request(record: dict, history_entry: Optional[dict] = None, actor: str = "system"):
@@ -133,9 +146,9 @@ def upsert_request(record: dict, history_entry: Optional[dict] = None, actor: st
     conn.execute("""
         INSERT INTO requests
             (request_id, service_name, environment, version, requester, notes,
-             is_emergency, status, created_at, updated_at, approver, approved_at, approval_comment,
+             is_emergency, rfc_number, status, created_at, updated_at, approver, approved_at, approval_comment,
              cancelled_by, cancelled_at, deploying_triggered)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
         ON CONFLICT(request_id) DO UPDATE SET
             status=excluded.status, updated_at=excluded.updated_at,
             approver=excluded.approver, approved_at=excluded.approved_at,
@@ -146,6 +159,7 @@ def upsert_request(record: dict, history_entry: Optional[dict] = None, actor: st
         record["request_id"], record["service_name"], record["environment"],
         record["version"], record["requester"], record.get("notes",""),
         1 if record.get("is_emergency") else 0,
+        record.get("rfc_number"),
         record["status"], record["created_at"], record.get("updated_at", now),
         record.get("approver"), record.get("approved_at"), record.get("approval_comment"),
         record.get("cancelled_by"), record.get("cancelled_at"),
@@ -187,6 +201,21 @@ def load_history(request_id: str) -> list[dict]:
     ).fetchall()
     if DB_PATH != ":memory:": conn.close()
     return [dict(r) for r in rows]
+
+def generate_rfc_number() -> str:
+    """Atomically allocate the next SAP-style RFC number: RFC-YYYY-NNNNNN."""
+    year = datetime.now(timezone.utc).year
+    conn = get_db()
+    conn.execute("""
+        INSERT INTO rfc_sequence (year, counter) VALUES (?, 1)
+        ON CONFLICT(year) DO UPDATE SET counter = counter + 1
+    """, (year,))
+    counter = conn.execute(
+        "SELECT counter FROM rfc_sequence WHERE year=?", (year,)
+    ).fetchone()[0]
+    conn.commit()
+    if DB_PATH != ":memory:": conn.close()
+    return f"RFC-{year}-{counter:06d}"
 
 def has_prior_stage_approval(service_name: str, version: str, target_env: str) -> bool:
     """Check that service+version was APPROVED in the previous landscape stage."""
@@ -461,6 +490,7 @@ class DeploymentRequest(BaseModel):
 
 class DeploymentRequestOut(BaseModel):
     request_id:       str
+    rfc_number:       Optional[str] = None
     service_name:     str
     environment:      str
     version:          str
@@ -558,14 +588,16 @@ async def sse_events(request: Request):
 @limiter.limit(RATE_LIMIT)
 def submit_request(request: Request, payload: DeploymentRequest):
     request_id     = str(uuid.uuid4())
+    rfc_number     = generate_rfc_number()
     now            = datetime.now(timezone.utc).isoformat()
     correlation_id = request.headers.get("X-Correlation-ID", request_id)
 
-    log.info(f"correlation_id={correlation_id} action=submit service={payload.service_name} env={payload.environment}")
+    log.info(f"correlation_id={correlation_id} action=submit rfc={rfc_number} service={payload.service_name} env={payload.environment}")
 
     # Create in SUBMITTED state
     record = {
         "request_id":        request_id,
+        "rfc_number":        rfc_number,
         "service_name":      payload.service_name,
         "environment":       payload.environment,
         "version":           payload.version,

@@ -1219,7 +1219,7 @@ async function handleSubmit(e) {
     const res  = await fetchWithTimeout(`${API}/v1/requests`, { method:'POST', headers:apiHeaders(), body:JSON.stringify(payload) }, 8000);
     const data = await res.json();
     if (res.ok) {
-      showAlert('ok', '✓', `Request accepted — ID ${data.request_id.slice(0,8)}… · Status: ${data.status}`);
+      showAlert('ok', '✓', `Request accepted — ${data.rfc_number || data.request_id.slice(0,8)} · Status: ${data.status}`);
       document.getElementById('reqForm').reset();
       document.getElementById('prodWarn').classList.remove('visible');
       document.getElementById('emergencyWarn').classList.remove('visible');
@@ -1366,6 +1366,7 @@ function buildTableHTML(page, start, prefix, sortFn) {
           aria-expanded="false" aria-controls="${uid}"
           onclick="toggleDetail(this,'${uid}','${escHtml(r.request_id)}')"
           onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleDetail(this,'${uid}','${escHtml(r.request_id)}');}">
+        <td class="mono" style="color:var(--blue);font-weight:600">${r.rfc_number ? escHtml(r.rfc_number) : '<span style="color:var(--text-dim)">—</span>'}</td>
         <td class="mono">${escHtml(r.request_id.slice(0,8))}…</td>
         <td class="svc">${escHtml(r.service_name)}</td>
         <td>${envChip(r.environment)}</td>
@@ -1375,9 +1376,10 @@ function buildTableHTML(page, start, prefix, sortFn) {
         <td class="dim" title="${full}">${ago(r.created_at)}</td>
       </tr>
       <tr class="detail-row" id="${uid}">
-        <td colspan="7">
+        <td colspan="8">
           <div class="detail-inner">
             <div class="detail-grid">
+              ${r.rfc_number ? `<div class="dkv"><span class="dk">RFC Number</span><span class="dv mono" style="color:var(--blue);font-weight:600">${escHtml(r.rfc_number)}</span></div>` : ''}
               <div class="dkv"><span class="dk">Request ID</span><span class="dv mono">${escHtml(r.request_id)}</span></div>
               <div class="dkv"><span class="dk">Environment</span><span class="dv">${envChip(r.environment)}</span></div>
               <div class="dkv"><span class="dk">Status</span><span class="dv">${statusBadge(r.status)}</span></div>
@@ -1403,6 +1405,7 @@ function buildTableHTML(page, start, prefix, sortFn) {
   return `
     <table>
       <thead><tr>
+        <th>RFC Number</th>
         <th>ID</th>
         <th>${sh('service_name','Service',sf)}</th>
         <th>${sh('environment','Env',sf)}</th>
