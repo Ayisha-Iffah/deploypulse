@@ -7,194 +7,271 @@
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
-    /* ─── Design tokens ─── */
     :root {
-      --bg:          #07090f;
-      --surface:     #0d1117;
-      --surface-alt: #111820;
-      --surface-hi:  #161f2a;
-      --border:      #1e2d3d;
-      --border-hi:   #263548;
-      --text:        #cdd9e5;
-      --text-muted:  #768898;
-      --text-dim:    #4a5a68;
+      --bg:          #0a0d14;
+      --sidebar-bg:  #0d1017;
+      --surface:     #111520;
+      --surface-alt: #161b2a;
+      --surface-hi:  #1c2235;
+      --border:      #1e2740;
+      --border-hi:   #263352;
+      --text:        #d4ddf0;
+      --text-muted:  #6b7a99;
+      --text-dim:    #3d4d6a;
 
-      --blue:        #4493f8;
-      --blue-bg:     rgba(68,147,248,.10);
-      --blue-border: rgba(68,147,248,.22);
+      --blue:         #4f8ef7;
+      --blue-bg:      rgba(79,142,247,.10);
+      --blue-border:  rgba(79,142,247,.25);
+      --green:        #3ecf8e;
+      --green-bg:     rgba(62,207,142,.10);
+      --green-border: rgba(62,207,142,.25);
+      --red:          #f7614f;
+      --red-bg:       rgba(247,97,79,.10);
+      --red-border:   rgba(247,97,79,.25);
+      --amber:        #f5a623;
+      --amber-bg:     rgba(245,166,35,.10);
+      --amber-border: rgba(245,166,35,.25);
+      --purple:       #a78bfa;
+      --purple-bg:    rgba(167,139,250,.10);
+      --purple-border:rgba(167,139,250,.25);
 
-      --green:       #3fb950;
-      --green-bg:    rgba(63,185,80,.10);
-      --green-border:rgba(63,185,80,.22);
-
-      --red:         #f85149;
-      --red-bg:      rgba(248,81,73,.10);
-      --red-border:  rgba(248,81,73,.22);
-
-      --amber:       #d29922;
-      --amber-bg:    rgba(210,153,34,.10);
-      --amber-border:rgba(210,153,34,.22);
-
-      --purple:      #bc8cff;
-      --purple-bg:   rgba(188,140,255,.10);
-      --purple-border:rgba(188,140,255,.22);
-
-      --radius:      6px;
-      --radius-lg:   10px;
+      --sidebar-w: 220px;
+      --header-h:  52px;
+      --radius:    8px;
+      --radius-lg: 12px;
     }
 
-    /* ─── Reset ─── */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html { -webkit-text-size-adjust: 100%; }
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--bg);
       color: var(--text);
       font-size: 14px;
       line-height: 1.5;
       min-height: 100vh;
+      display: flex;
     }
     a { color: var(--blue); text-decoration: none; }
     button { font-family: inherit; }
-
-    /* ─── Scrollbar ─── */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 3px; }
 
-    /* ─── Keyframes ─── */
     @keyframes spin    { to { transform: rotate(360deg); } }
-    @keyframes pulse   { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
-    @keyframes shimmer {
-      0%   { background-position: -600px 0; }
-      100% { background-position:  600px 0; }
-    }
+    @keyframes pulse   { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
     @keyframes blink   { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
+    @keyframes shimmer { 0% { background-position: -600px 0; } 100% { background-position: 600px 0; } }
     .spinning { animation: spin .7s linear infinite; display: inline-block; }
 
-    /* ─── Header ─── */
-    .hdr {
-      position: sticky; top: 0; z-index: 100;
-      height: 48px;
-      background: rgba(13,17,23,.95);
+    /* ══════════════════════════════════
+       SIDEBAR
+    ══════════════════════════════════ */
+    .sidebar {
+      width: var(--sidebar-w);
+      min-height: 100vh;
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      z-index: 50;
+    }
+
+    .sidebar-logo {
+      height: var(--header-h);
+      display: flex; align-items: center; gap: .625rem;
+      padding: 0 1rem;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .logo-icon {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(37,99,235,.4);
+    }
+    .logo-text { font-size: .9375rem; font-weight: 700; color: #fff; letter-spacing: -.025em; }
+
+    .sidebar-section {
+      padding: .75rem .625rem .25rem;
+    }
+    .sidebar-section-label {
+      font-size: .625rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .1em;
+      color: var(--text-dim);
+      padding: 0 .5rem;
+      margin-bottom: .25rem;
+    }
+
+    .nav-item {
+      display: flex; align-items: center; gap: .625rem;
+      padding: .5rem .625rem;
+      border-radius: var(--radius);
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-size: .8125rem; font-weight: 500;
+      cursor: pointer;
+      transition: all .15s;
+      background: none;
+      width: 100%; text-align: left;
+      margin-bottom: .125rem;
+    }
+    .nav-item:hover { color: var(--text); background: var(--surface); border-color: var(--border); }
+    .nav-item.active {
+      color: var(--blue);
+      background: var(--blue-bg);
+      border-color: var(--blue-border);
+      font-weight: 600;
+    }
+    .nav-icon { font-size: .9375rem; flex-shrink: 0; width: 18px; text-align: center; }
+    .nav-badge {
+      margin-left: auto;
+      background: var(--red); color: #fff;
+      font-size: .625rem; font-weight: 700;
+      padding: .1rem .35rem; border-radius: 999px;
+      min-width: 16px; text-align: center;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: .75rem .625rem;
+      border-top: 1px solid var(--border);
+    }
+    .user-card {
+      display: flex; align-items: center; gap: .625rem;
+      padding: .5rem .625rem;
+      border-radius: var(--radius);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all .15s;
+      position: relative;
+    }
+    .user-card:hover { background: var(--surface); border-color: var(--border); }
+    .user-avatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      display: flex; align-items: center; justify-content: center;
+      font-size: .6875rem; font-weight: 700; color: #fff; flex-shrink: 0;
+    }
+    .user-info { flex: 1; min-width: 0; }
+    .user-name { font-size: .8125rem; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-role { font-size: .625rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
+    .user-dropdown {
+      display: none;
+      position: absolute; bottom: calc(100% + 4px); left: 0; right: 0;
+      background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--radius-lg);
+      box-shadow: 0 8px 24px rgba(0,0,0,.5);
+      z-index: 200; overflow: hidden;
+    }
+    .user-dropdown.open { display: block; }
+    .user-dd-btn {
+      display: flex; align-items: center; gap: .5rem;
+      width: 100%; padding: .625rem .875rem;
+      background: none; border: none;
+      color: var(--red); font-size: .8125rem; font-family: inherit;
+      cursor: pointer; text-align: left;
+      transition: background .15s;
+    }
+    .user-dd-btn:hover { background: var(--red-bg); }
+
+    /* ══════════════════════════════════
+       MAIN LAYOUT
+    ══════════════════════════════════ */
+    .main-wrapper {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* Top header */
+    .topbar {
+      height: var(--header-h);
+      background: var(--sidebar-bg);
       border-bottom: 1px solid var(--border);
       display: flex; align-items: center; justify-content: space-between;
       padding: 0 1.5rem;
-      backdrop-filter: blur(8px);
+      position: sticky; top: 0; z-index: 40;
     }
-    .hdr-left { display: flex; align-items: center; gap: .75rem; }
-    .logo-icon {
-      width: 28px; height: 28px; border-radius: 6px;
-      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 14px; flex-shrink: 0;
-      box-shadow: 0 1px 4px rgba(37,99,235,.4);
-    }
-    .logo-name {
-      font-size: .9375rem; font-weight: 700; color: #fff;
-      letter-spacing: -.025em;
-    }
-    .logo-divider { width: 1px; height: 16px; background: var(--border-hi); }
-    .logo-tagline { font-size: .75rem; color: var(--text-muted); font-weight: 400; }
-    .hdr-right { display: flex; align-items: center; gap: .5rem; }
+    .topbar-title { font-size: 1rem; font-weight: 700; color: #fff; }
+    .topbar-sub { font-size: .75rem; color: var(--text-muted); margin-top: .05rem; }
+    .topbar-right { display: flex; align-items: center; gap: .625rem; }
 
-    /* Status pill */
-    .status-pill {
+    .api-pill {
       display: inline-flex; align-items: center; gap: .375rem;
       font-size: .6875rem; font-weight: 600;
-      padding: .25rem .625rem; border-radius: 999px;
-      border: 1px solid;
-      transition: background .2s, color .2s, border-color .2s;
+      padding: .25rem .625rem; border-radius: 999px; border: 1px solid;
     }
-    .status-pill .dot {
-      width: 5px; height: 5px; border-radius: 50%; background: currentColor;
-    }
+    .api-pill .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
     .pill-ok   { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
     .pill-ok .dot { animation: pulse 2s infinite; }
     .pill-warn { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
     .pill-err  { background: var(--red-bg);   color: var(--red);   border-color: var(--red-border); }
 
-    /* ─── Tab bar ─── */
-    .tab-bar {
-      display: flex; align-items: center; gap: .25rem;
-      padding: .625rem 0;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 1.25rem;
+    .btn-icon {
+      padding: .3125rem .625rem;
+      background: transparent; border: 1px solid var(--border);
+      border-radius: var(--radius); color: var(--text-muted);
+      cursor: pointer; font-size: .8125rem;
+      display: inline-flex; align-items: center; gap: .3rem;
+      transition: color .15s, border-color .15s; font-family: inherit;
     }
-    .tab {
-      padding: .375rem .875rem;
-      background: transparent;
-      border: 1px solid transparent;
-      border-radius: var(--radius);
-      color: var(--text-muted); font-size: .8125rem; font-weight: 500;
-      cursor: pointer; transition: all .15s;
-      white-space: nowrap;
-    }
-    .tab:hover { color: var(--text); border-color: var(--border); }
-    .tab[aria-pressed="true"],
-    .tab.active {
-      background: var(--blue-bg);
-      border-color: var(--blue-border);
-      color: var(--blue);
-      font-weight: 600;
-    }
+    .btn-icon:hover { color: var(--text); border-color: var(--border-hi); }
 
-    /* ─── Page layout ─── */
-    .page { max-width: 1360px; margin: 0 auto; padding: 1.5rem 1.5rem 4rem; }
+    /* Page content */
+    .page { padding: 1.5rem; }
 
-    /* ─── Pipeline bar ─── */
-    .pipeline {
+    /* ══════════════════════════════════
+       STAT CARDS
+    ══════════════════════════════════ */
+    .stat-row {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .stat-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      overflow: hidden;
-      margin-bottom: 1.25rem;
+      padding: 1.125rem 1.25rem;
+      display: flex; flex-direction: column; gap: .75rem;
+      transition: border-color .2s;
     }
-    .stage {
-      padding: .875rem 1rem;
-      border-right: 1px solid var(--border);
-      display: flex; flex-direction: column; gap: .2rem;
-      position: relative;
+    .stat-card:hover { border-color: var(--border-hi); }
+    .stat-card-top {
+      display: flex; align-items: center; justify-content: space-between;
     }
-    .stage:last-child { border-right: none; }
-    .stage:not(:last-child)::after {
-      content: '';
-      position: absolute; right: -7px; top: 50%;
-      transform: translateY(-50%);
-      width: 0; height: 0;
-      border-top: 6px solid transparent;
-      border-bottom: 6px solid transparent;
-      border-left: 7px solid var(--border);
-      z-index: 2;
+    .stat-label {
+      font-size: .75rem; font-weight: 500; color: var(--text-muted);
     }
-    .stage-lbl {
-      font-size: .6rem; font-weight: 700;
-      text-transform: uppercase; letter-spacing: .07em;
-      color: var(--text-muted);
+    .stat-icon {
+      width: 32px; height: 32px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
     }
-    .stage-val {
-      font-size: 1.625rem; font-weight: 700; line-height: 1;
-      color: #fff; font-variant-numeric: tabular-nums;
+    .stat-icon.blue   { background: var(--blue-bg);   color: var(--blue); }
+    .stat-icon.green  { background: var(--green-bg);  color: var(--green); }
+    .stat-icon.red    { background: var(--red-bg);    color: var(--red); }
+    .stat-icon.amber  { background: var(--amber-bg);  color: var(--amber); }
+    .stat-icon.purple { background: var(--purple-bg); color: var(--purple); }
+    .stat-value {
+      font-size: 1.75rem; font-weight: 700; color: #fff;
+      font-variant-numeric: tabular-nums; line-height: 1;
     }
-    .stage-desc { font-size: .6875rem; color: var(--text-dim); }
-    .stage[data-color="blue"]   .stage-val { color: var(--blue); }
-    .stage[data-color="purple"] .stage-val { color: var(--purple); }
-    .stage[data-color="amber"]  .stage-val { color: var(--amber); }
-    .stage[data-color="green"]  .stage-val { color: var(--green); }
-    .stage[data-color="red"]    .stage-val { color: var(--red); }
-
-    /* ─── Main grid ─── */
-    .main-grid {
-      display: grid;
-      grid-template-columns: 360px 1fr;
-      gap: 1.25rem;
-      margin-bottom: 1.25rem;
-      align-items: start;
+    .stat-footer {
+      font-size: .6875rem; color: var(--text-dim);
     }
 
-    /* ─── Card ─── */
+    /* ══════════════════════════════════
+       CARD
+    ══════════════════════════════════ */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -203,187 +280,69 @@
     }
     .card-head {
       display: flex; align-items: center; justify-content: space-between;
-      padding: .6875rem 1rem;
+      padding: .875rem 1.25rem;
       border-bottom: 1px solid var(--border);
-      min-height: 42px;
+      flex-wrap: wrap; gap: .5rem;
     }
-    .card-title {
+    .card-title { font-size: .875rem; font-weight: 600; color: #fff; }
+    .card-sub   { font-size: .75rem; color: var(--text-muted); margin-top: .15rem; }
+    .card-body  { padding: 1.25rem; }
+
+    /* ══════════════════════════════════
+       TABLE
+    ══════════════════════════════════ */
+    .tbl-controls {
+      display: flex; align-items: center; gap: .5rem; flex-wrap: wrap;
+    }
+    .search-wrap { position: relative; }
+    .search-input {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius); color: var(--text);
+      padding: .4375rem .75rem .4375rem 2rem;
+      font-size: .8125rem; font-family: inherit; width: 200px;
+      transition: border-color .15s, box-shadow .15s;
+      appearance: none;
+    }
+    .search-input::placeholder { color: var(--text-dim); }
+    .search-input:focus {
+      outline: none; border-color: var(--blue);
+      box-shadow: 0 0 0 3px var(--blue-bg); width: 240px;
+    }
+    .search-icon {
+      position: absolute; left: .625rem; top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-dim); pointer-events: none; font-size: .8125rem;
+    }
+
+    .flt-grp { display: flex; align-items: center; gap: .25rem; }
+    .flt-btn {
+      padding: .375rem .75rem;
+      background: transparent; border: 1px solid var(--border);
+      border-radius: var(--radius); color: var(--text-muted);
+      font-size: .75rem; font-weight: 500; cursor: pointer;
+      transition: all .15s; font-family: inherit; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: .3rem;
+    }
+    .flt-btn:hover { border-color: var(--border-hi); color: var(--text); }
+    .flt-btn.active-all      { background: var(--blue-bg);   border-color: var(--blue-border);   color: var(--blue);  font-weight: 600; }
+    .flt-btn.active-approved { background: var(--green-bg);  border-color: var(--green-border);  color: var(--green); font-weight: 600; }
+    .flt-btn.active-pending  { background: var(--amber-bg);  border-color: var(--amber-border);  color: var(--amber); font-weight: 600; }
+    .flt-btn.active-failed   { background: var(--red-bg);    border-color: var(--red-border);    color: var(--red);   font-weight: 600; }
+    .flt-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+    .tbl-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 580px; }
+    thead th {
+      padding: .5625rem 1rem;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      text-align: left; white-space: nowrap;
       font-size: .6875rem; font-weight: 700;
       text-transform: uppercase; letter-spacing: .07em;
       color: var(--text-muted);
     }
-    .card-body { padding: 1rem; }
-
-    /* ─── Form ─── */
-    .fgrid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
-    .fgrid-2.full { grid-template-columns: 1fr; }
-    .fgroup { display: flex; flex-direction: column; gap: .3rem; }
-    .fgroup + .fgroup { margin-top: .75rem; }
-    .fgrid-2 + .fgroup { margin-top: .75rem; }
-
-    label {
-      font-size: .6875rem; font-weight: 600;
-      text-transform: uppercase; letter-spacing: .06em;
-      color: var(--text-muted);
-      display: flex; align-items: center; gap: .3rem;
-    }
-    .req-star { color: var(--red); font-size: .75rem; }
-    .opt-label { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--text-dim); font-size: .6875rem; }
-
-    input, select {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--text);
-      padding: .5625rem .75rem;
-      font-size: .875rem; font-family: inherit;
-      width: 100%;
-      appearance: none;
-      transition: border-color .15s, box-shadow .15s;
-    }
-    input::placeholder { color: var(--text-dim); }
-    input[type="checkbox"] {
-      appearance: auto;
-      width: auto;
-      height: auto;
-      padding: 0;
-      border: none;
-      background: none;
-      box-shadow: none;
-      accent-color: var(--red);
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-    input:focus, select:focus {
-      outline: none;
-      border-color: var(--blue);
-      box-shadow: 0 0 0 3px var(--blue-bg);
-    }
-    input[aria-invalid="true"] { border-color: var(--red); }
-    input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px var(--red-bg); }
-    select {
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23768898' d='M6 8.5 1.5 4h9z'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right .625rem center;
-      padding-right: 2.25rem;
-      cursor: pointer;
-    }
-    select option { background: #0d1117; }
-
-    .field-err {
-      font-size: .6875rem; color: var(--red);
-      display: none; margin-top: .15rem;
-    }
-    .field-err.visible { display: block; }
-
-    /* Production warning banner */
-    .prod-warn {
-      display: none;
-      margin: .75rem 0 0;
-      padding: .5rem .75rem;
-      background: var(--amber-bg); border: 1px solid var(--amber-border);
-      border-radius: var(--radius); font-size: .75rem; color: var(--amber);
-      line-height: 1.4;
-    }
-    .prod-warn.visible { display: flex; gap: .5rem; align-items: flex-start; }
-    .prod-warn-icon { flex-shrink: 0; margin-top: .05rem; }
-
-    .btn-submit {
-      width: 100%; margin-top: 1rem;
-      padding: .5625rem 1rem;
-      background: #1f6feb;
-      color: #fff; border: 1px solid rgba(240,246,252,.1);
-      border-radius: var(--radius);
-      font-weight: 600; font-size: .875rem; font-family: inherit;
-      cursor: pointer;
-      transition: background .15s, opacity .15s;
-    }
-    .btn-submit:hover:not(:disabled) { background: #388bfd; }
-    .btn-submit:active:not(:disabled) { background: #1158c7; }
-    .btn-submit:disabled { opacity: .4; cursor: not-allowed; }
-
-    /* Inline alert */
-    .alert {
-      display: none; margin-top: .75rem;
-      padding: .5625rem .75rem; border-radius: var(--radius);
-      font-size: .8125rem; line-height: 1.45; border: 1px solid;
-    }
-    .alert.visible { display: flex; gap: .5rem; align-items: flex-start; }
-    .alert-icon { flex-shrink: 0; margin-top: .05rem; }
-    .alert-ok   { background: var(--green-bg); color: #7ee787; border-color: var(--green-border); }
-    .alert-err  { background: var(--red-bg);   color: #ff7b72; border-color: var(--red-border); }
-    .alert-warn { background: var(--amber-bg); color: #e3b341; border-color: var(--amber-border); }
-
-    /* ─── Table panel controls ─── */
-    .tbl-top {
-      display: flex; align-items: center; gap: .5rem; flex-wrap: wrap;
-    }
-    .tbl-search-wrap { position: relative; }
-    .tbl-search {
-      padding-left: 1.875rem !important;
-      width: 180px; font-size: .8125rem;
-    }
-    .tbl-search-icon {
-      position: absolute; left: .6rem; top: 50%;
-      transform: translateY(-50%);
-      color: var(--text-dim); pointer-events: none;
-      font-style: normal; font-size: .8125rem;
-    }
-    .tbl-search:focus { width: 220px; }
-
-    .flt-group { display: flex; align-items: center; gap: .25rem; }
-    .flt {
-      padding: .3125rem .625rem;
-      background: transparent;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--text-muted); font-size: .6875rem; font-weight: 600;
-      cursor: pointer; transition: all .15s;
-      text-transform: uppercase; letter-spacing: .04em;
-      white-space: nowrap;
-    }
-    .flt:hover { border-color: var(--border-hi); color: var(--text); }
-    .flt[aria-pressed="true"].flt-all      { border-color: var(--blue);   color: var(--blue);   background: var(--blue-bg); }
-    .flt[aria-pressed="true"].flt-approved { border-color: var(--green);  color: var(--green);  background: var(--green-bg); }
-    .flt[aria-pressed="true"].flt-pending  { border-color: var(--amber);  color: var(--amber);  background: var(--amber-bg); }
-    .flt[aria-pressed="true"].flt-rejected { border-color: var(--red);    color: var(--red);    background: var(--red-bg); }
-
-    .btn-icon {
-      padding: .3125rem .5rem;
-      background: transparent; border: 1px solid var(--border);
-      border-radius: var(--radius); color: var(--text-muted);
-      cursor: pointer; font-size: .8125rem;
-      display: inline-flex; align-items: center; gap: .3rem;
-      transition: color .15s, border-color .15s;
-    }
-    .btn-icon:hover { color: var(--text); border-color: var(--border-hi); }
-    .btn-icon:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-
-    .sort-btn {
-      background: none; border: none; cursor: pointer;
-      color: var(--text-muted); font-size: .6875rem; font-weight: 700;
-      display: inline-flex; align-items: center; gap: .2rem;
-      padding: 0; white-space: nowrap;
-      text-transform: uppercase; letter-spacing: .07em;
-      transition: color .15s;
-    }
-    .sort-btn:hover { color: var(--text); }
-    .sort-btn .sort-ic { opacity: .4; font-size: .6rem; }
-    .sort-btn.asc  .sort-ic::after { content: ' ↑'; opacity: 1; }
-    .sort-btn.desc .sort-ic::after { content: ' ↓'; opacity: 1; }
-
-    /* ─── Table ─── */
-    .tbl-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; min-width: 560px; }
-    thead th {
-      padding: .5rem .875rem;
-      background: var(--surface-alt);
-      border-bottom: 1px solid var(--border);
-      text-align: left; white-space: nowrap;
-      position: sticky; top: 0;
-    }
     tbody td {
-      padding: .625rem .875rem;
+      padding: .75rem 1rem;
       border-bottom: 1px solid var(--border);
       vertical-align: middle; font-size: .875rem;
     }
@@ -391,10 +350,21 @@
     tbody tr:hover td { background: var(--surface-alt); }
     tbody tr.expanded td { background: var(--surface-alt); }
     tbody tr[role="button"] { cursor: pointer; }
-    tbody tr[role="button"]:focus-visible td { outline: 2px solid var(--blue); outline-offset: -2px; }
 
-    /* Skeleton rows */
-    .skel td { padding: .625rem .875rem; }
+    .sort-btn {
+      background: none; border: none; cursor: pointer;
+      color: var(--text-muted); font-size: .6875rem; font-weight: 700;
+      display: inline-flex; align-items: center; gap: .2rem;
+      padding: 0; white-space: nowrap;
+      text-transform: uppercase; letter-spacing: .07em;
+      transition: color .15s; font-family: inherit;
+    }
+    .sort-btn:hover { color: var(--text); }
+    .sort-btn.asc  .sort-ic::after { content: ' ↑'; opacity: 1; }
+    .sort-btn.desc .sort-ic::after { content: ' ↓'; opacity: 1; }
+    .sort-ic { opacity: .4; font-size: .6rem; }
+
+    /* Skeleton */
     .skel-bar {
       height: 14px; border-radius: 3px;
       background: linear-gradient(90deg, var(--surface-alt) 25%, var(--surface-hi) 50%, var(--surface-alt) 75%);
@@ -402,37 +372,81 @@
       animation: shimmer 1.4s infinite linear;
     }
 
-    /* Detail row */
+    /* Detail expand row */
     .detail-row { display: none; }
     .detail-row.open { display: table-row; }
     .detail-row td {
-      padding: 0 .875rem .875rem !important;
+      padding: 0 1rem .875rem !important;
       border-bottom: 1px solid var(--border) !important;
       background: var(--surface-alt) !important;
     }
     .detail-inner {
       background: var(--bg); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: .75rem 1rem;
+      border-radius: var(--radius); padding: 1rem;
     }
     .detail-grid {
       display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-      gap: .625rem;
-    }
-    .detail-actions {
-      margin-top: .75rem; padding-top: .75rem;
-      border-top: 1px solid var(--border);
-      display: flex; align-items: center; gap: .5rem; flex-wrap: wrap;
+      gap: .75rem;
     }
     .dkv { display: flex; flex-direction: column; gap: .2rem; }
     .dk { font-size: .625rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--text-dim); }
     .dv { font-size: .8125rem; color: var(--text); word-break: break-all; }
 
-    /* Env chip */
+    .detail-actions {
+      margin-top: .875rem; padding-top: .875rem;
+      border-top: 1px solid var(--border);
+      display: flex; align-items: center; gap: .5rem; flex-wrap: wrap;
+    }
+
+    /* Timeline */
+    .timeline { margin-top: .875rem; padding-top: .875rem; border-top: 1px solid var(--border); }
+    .timeline-label { font-size: .625rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--text-dim); margin-bottom: .625rem; }
+    .tl-list { list-style: none; display: flex; flex-direction: column; gap: .375rem; }
+    .tl-item { display: flex; align-items: flex-start; gap: .5rem; font-size: .75rem; }
+    .tl-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); flex-shrink: 0; margin-top: .25rem; }
+    .tl-text { color: var(--text); line-height: 1.4; }
+    .tl-meta { color: var(--text-dim); margin-left: .2rem; font-size: .6875rem; }
+
+    /* Pagination */
+    .pagination {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: .75rem 1.25rem;
+      border-top: 1px solid var(--border);
+      font-size: .75rem; color: var(--text-muted);
+    }
+    .pg-btns { display: flex; gap: .25rem; }
+    .pg-btn {
+      padding: .3rem .625rem; border-radius: var(--radius);
+      border: 1px solid var(--border); background: transparent;
+      color: var(--text-muted); font-size: .75rem; font-family: inherit;
+      cursor: pointer; transition: all .15s; min-width: 32px; text-align: center;
+    }
+    .pg-btn:hover:not(:disabled) { border-color: var(--border-hi); color: var(--text); }
+    .pg-btn.active { background: var(--blue-bg); border-color: var(--blue-border); color: var(--blue); font-weight: 600; }
+    .pg-btn:disabled { opacity: .35; cursor: not-allowed; }
+
+    /* Empty / error */
+    .empty {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; padding: 3.5rem 1rem; gap: .625rem;
+    }
+    .empty-icon {
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 1px solid var(--border); background: var(--surface-alt);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; color: var(--text-dim);
+    }
+    .empty-title { font-size: .875rem; font-weight: 600; color: var(--text-muted); }
+    .empty-sub   { font-size: .8125rem; color: var(--text-dim); text-align: center; max-width: 300px; }
+
+    /* ══════════════════════════════════
+       CHIPS & BADGES
+    ══════════════════════════════════ */
     .env {
       display: inline-block;
-      font-family: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', monospace;
+      font-family: ui-monospace, monospace;
       font-size: .6875rem;
-      padding: .15rem .5rem; border-radius: 4px;
+      padding: .2rem .5rem; border-radius: 5px;
       border: 1px solid var(--border); color: var(--text-muted);
       background: var(--surface-alt);
     }
@@ -441,1530 +455,1245 @@
     .env.staging    { color: var(--amber); border-color: var(--amber-border); background: var(--amber-bg); }
     .env.production { color: var(--red); border-color: var(--red-border); background: var(--red-bg); }
 
-    /* Status badge */
     .badge {
       display: inline-flex; align-items: center; gap: .3rem;
-      padding: .2rem .55rem; border-radius: 999px; border: 1px solid;
+      padding: .2rem .6rem; border-radius: 999px; border: 1px solid;
       font-size: .6875rem; font-weight: 600;
       text-transform: uppercase; letter-spacing: .04em; white-space: nowrap;
     }
     .badge svg { flex-shrink: 0; }
-    .b-approved   { background: var(--green-bg);  color: #3fb950; border-color: var(--green-border); }
-    .b-pending    { background: var(--amber-bg);  color: var(--amber); border-color: var(--amber-border); }
-    .b-rejected   { background: var(--red-bg);    color: #f85149; border-color: var(--red-border); }
     .b-submitted  { background: var(--surface-hi); color: var(--text-muted); border-color: var(--border-hi); }
-    .b-deploying  { background: var(--blue-bg);   color: var(--blue); border-color: var(--blue-border); animation: blink 1.4s ease-in-out infinite; }
-    .b-validating { background: var(--blue-bg);   color: var(--blue); border-color: var(--blue-border); animation: blink 1.4s ease-in-out infinite; }
-    .b-completed  { background: var(--green-bg);  color: #3fb950; border-color: var(--green-border); font-weight: 700; }
+    .b-validating { background: var(--blue-bg); color: var(--blue); border-color: var(--blue-border); animation: blink 1.4s ease-in-out infinite; }
+    .b-manual     { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
+    .b-pending    { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
+    .b-approved   { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+    .b-deploying  { background: var(--blue-bg); color: var(--blue); border-color: var(--blue-border); animation: blink 1.4s ease-in-out infinite; }
+    .b-completed  { background: var(--green-bg); color: var(--green); border-color: var(--green-border); font-weight: 700; }
+    .b-rejected   { background: var(--red-bg); color: var(--red); border-color: var(--red-border); }
     .b-cancelled  { background: var(--surface-hi); color: var(--text-dim); border-color: var(--border); }
     .b-emergency  { background: var(--red-bg); color: #ff7b72; border-color: var(--red-border); font-weight: 700; }
+
+    input[type="checkbox"] {
+      appearance: auto; width: auto; height: auto;
+      padding: 0; border: none; background: none; box-shadow: none;
+      accent-color: var(--red); cursor: pointer; flex-shrink: 0;
+    }
 
     .mono { font-family: ui-monospace, monospace; font-size: .75rem; color: var(--text-muted); }
     .svc  { font-weight: 600; color: var(--text); }
     .dim  { color: var(--text-muted); }
 
-    /* Pagination */
-    .pagination {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: .625rem .875rem;
-      border-top: 1px solid var(--border);
-      font-size: .75rem; color: var(--text-muted);
-    }
-    .pg-btns { display: flex; gap: .25rem; }
-    .pg-btn {
-      padding: .3rem .6rem; border-radius: var(--radius);
-      border: 1px solid var(--border); background: transparent;
-      color: var(--text-muted); font-size: .75rem; font-family: inherit;
-      cursor: pointer; transition: all .15s; min-width: 32px; text-align: center;
-    }
-    .pg-btn:hover:not(:disabled) { border-color: var(--border-hi); color: var(--text); }
-    .pg-btn.active { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); font-weight: 600; }
-    .pg-btn:disabled { opacity: .35; cursor: not-allowed; }
-
-    /* Empty / error states */
-    .empty {
-      display: flex; flex-direction: column; align-items: center;
-      justify-content: center; padding: 3rem 1rem; gap: .5rem;
-    }
-    .empty-icon {
-      width: 40px; height: 40px; border-radius: 50%;
-      border: 1px solid var(--border); background: var(--surface-alt);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 18px; color: var(--text-dim);
-    }
-    .empty-title { font-size: .875rem; font-weight: 600; color: var(--text-muted); }
-    .empty-sub   { font-size: .8125rem; color: var(--text-dim); text-align: center; max-width: 280px; }
-
-    /* ─── Last updated ─── */
-    #lastUp { font-size: .6875rem; color: var(--text-dim); white-space: nowrap; }
-
-    /* ─── User menu ─── */
-    .user-pill {
-      display: inline-flex; align-items: center; gap: .4rem;
-      padding: .25rem .5rem .25rem .375rem; border-radius: 999px;
-      border: 1px solid var(--border); background: var(--surface-alt);
-      font-size: .75rem; font-weight: 500; color: var(--text-muted);
-      cursor: pointer; transition: border-color .15s, color .15s;
-      position: relative;
-    }
-    .user-pill:hover { border-color: var(--border-hi); color: var(--text); }
-    .user-avatar {
-      width: 20px; height: 20px; border-radius: 50%;
-      background: linear-gradient(135deg,#2563eb,#7c3aed);
-      display: flex; align-items: center; justify-content: center;
-      font-size: .625rem; font-weight: 700; color: #fff; flex-shrink: 0;
-    }
-    .user-dropdown {
-      display: none; position: absolute; top: calc(100% + 6px); right: 0;
-      min-width: 180px; background: var(--surface);
-      border: 1px solid var(--border); border-radius: var(--radius-lg);
-      box-shadow: 0 8px 24px rgba(0,0,0,.4);
-      z-index: 200; overflow: hidden;
-    }
-    .user-dropdown.open { display: block; }
-    .user-dd-info {
-      padding: .75rem 1rem;
-      border-bottom: 1px solid var(--border);
-    }
-    .user-dd-name { font-weight: 600; font-size: .875rem; color: var(--text); }
-    .user-dd-role {
+    /* ══════════════════════════════════
+       FORM (submit panel)
+    ══════════════════════════════════ */
+    .fgrid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+    .fgroup { display: flex; flex-direction: column; gap: .3rem; margin-bottom: .75rem; }
+    .fgroup:last-child { margin-bottom: 0; }
+    label {
       font-size: .6875rem; font-weight: 600;
-      text-transform: uppercase; letter-spacing: .05em;
-      color: var(--text-dim); margin-top: .15rem;
+      text-transform: uppercase; letter-spacing: .06em;
+      color: var(--text-muted);
     }
-    .user-dd-btn {
-      display: flex; align-items: center; gap: .5rem;
-      width: 100%; padding: .5625rem 1rem;
-      background: none; border: none; border-top: 1px solid var(--border);
-      color: var(--red); font-size: .8125rem; font-family: inherit;
-      cursor: pointer; text-align: left;
-      transition: background .15s;
+    .req-star { color: var(--red); }
+    input, select {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius); color: var(--text);
+      padding: .5rem .75rem; font-size: .875rem; font-family: inherit;
+      width: 100%; appearance: none;
+      transition: border-color .15s, box-shadow .15s;
     }
-    .user-dd-btn:hover { background: var(--red-bg); }
+    input::placeholder { color: var(--text-dim); }
+    input:focus, select:focus {
+      outline: none; border-color: var(--blue);
+      box-shadow: 0 0 0 3px var(--blue-bg);
+    }
+    input[aria-invalid="true"] { border-color: var(--red); }
+    input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px var(--red-bg); }
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7a99' d='M6 8.5 1.5 4h9z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right .625rem center;
+      padding-right: 2.25rem; cursor: pointer;
+    }
+    select option { background: #111520; }
+    .field-err { font-size: .6875rem; color: var(--red); display: none; margin-top: .15rem; }
+    .field-err.visible { display: block; }
 
-    /* ─── Approver / Admin action buttons ─── */
+    .prod-warn {
+      display: none; margin-top: .75rem;
+      padding: .625rem .875rem;
+      background: var(--amber-bg); border: 1px solid var(--amber-border);
+      border-radius: var(--radius); font-size: .8125rem; color: var(--amber); line-height: 1.4;
+    }
+    .prod-warn.visible { display: flex; gap: .5rem; align-items: flex-start; }
+
+    .btn-primary {
+      width: 100%; margin-top: .875rem;
+      padding: .5625rem 1rem;
+      background: #2563eb; color: #fff;
+      border: 1px solid rgba(240,246,252,.12);
+      border-radius: var(--radius);
+      font-weight: 600; font-size: .875rem; font-family: inherit;
+      cursor: pointer; transition: background .15s, opacity .15s;
+    }
+    .btn-primary:hover:not(:disabled) { background: #3b82f6; }
+    .btn-primary:disabled { opacity: .4; cursor: not-allowed; }
+
+    .alert {
+      display: none; margin-top: .875rem;
+      padding: .5625rem .875rem; border-radius: var(--radius);
+      font-size: .8125rem; line-height: 1.45; border: 1px solid;
+    }
+    .alert.visible { display: flex; gap: .5rem; align-items: flex-start; }
+    .alert-ok   { background: var(--green-bg); color: #7ee787; border-color: var(--green-border); }
+    .alert-err  { background: var(--red-bg);   color: #ff7b72; border-color: var(--red-border); }
+    .alert-warn { background: var(--amber-bg); color: #e3b341; border-color: var(--amber-border); }
+
+    /* ══════════════════════════════════
+       ACTION BUTTONS
+    ══════════════════════════════════ */
     .btn-approve {
-      padding: .3125rem .75rem; border-radius: var(--radius);
+      padding: .375rem .875rem; border-radius: var(--radius);
       background: var(--green-bg); border: 1px solid var(--green-border);
-      color: var(--green); font-size: .75rem; font-weight: 600;
-      cursor: pointer; transition: background .15s;
-      font-family: inherit;
+      color: var(--green); font-size: .8125rem; font-weight: 600;
+      cursor: pointer; transition: background .15s; font-family: inherit;
     }
-    .btn-approve:hover { background: rgba(63,185,80,.18); }
-
+    .btn-approve:hover { background: rgba(62,207,142,.2); }
     .btn-reject {
-      padding: .3125rem .75rem; border-radius: var(--radius);
+      padding: .375rem .875rem; border-radius: var(--radius);
       background: var(--red-bg); border: 1px solid var(--red-border);
-      color: var(--red); font-size: .75rem; font-weight: 600;
-      cursor: pointer; transition: background .15s;
-      font-family: inherit;
+      color: var(--red); font-size: .8125rem; font-weight: 600;
+      cursor: pointer; transition: background .15s; font-family: inherit;
     }
-    .btn-reject:hover { background: rgba(248,81,73,.18); }
-
-    .btn-cancel {
+    .btn-reject:hover { background: rgba(247,97,79,.2); }
+    .btn-cancel-sm {
       padding: .3125rem .75rem; border-radius: var(--radius);
       background: transparent; border: 1px solid var(--red-border);
       color: var(--red); font-size: .75rem; font-weight: 600;
-      cursor: pointer; transition: background .15s;
-      font-family: inherit;
+      cursor: pointer; transition: background .15s; font-family: inherit;
     }
-    .btn-cancel:hover { background: var(--red-bg); }
-
+    .btn-cancel-sm:hover { background: var(--red-bg); }
     .btn-sm {
-      padding: .25rem .625rem; border-radius: var(--radius);
+      padding: .3rem .625rem; border-radius: var(--radius);
       background: transparent; border: 1px solid var(--border);
       color: var(--text-muted); font-size: .6875rem; font-weight: 600;
       cursor: pointer; transition: all .15s; font-family: inherit;
     }
     .btn-sm:hover { border-color: var(--border-hi); color: var(--text); }
-    .btn-sm.danger {
-      border-color: var(--red-border); color: var(--red);
-    }
+    .btn-sm.danger { border-color: var(--red-border); color: var(--red); }
     .btn-sm.danger:hover { background: var(--red-bg); }
-
-    /* ─── Approver / Admin panels ─── */
-    .panel-section { margin-bottom: 1.25rem; }
-
-    .admin-section {
-      margin-bottom: 1.5rem;
-    }
-    .admin-section-title {
-      font-size: .6875rem; font-weight: 700;
-      text-transform: uppercase; letter-spacing: .07em;
-      color: var(--text-muted);
-      margin-bottom: .75rem;
-      padding-bottom: .5rem;
-      border-bottom: 1px solid var(--border);
-    }
-    .admin-form {
-      display: flex; align-items: flex-end; gap: .5rem; flex-wrap: wrap;
-      margin-top: .75rem;
-    }
-    .admin-form .fgroup { margin-top: 0; min-width: 120px; flex: 1; }
-    .admin-form input { padding: .4375rem .625rem; font-size: .8125rem; }
-    .admin-form .btn-sm-primary {
+    .btn-sm-primary {
       padding: .4375rem .875rem; border-radius: var(--radius);
-      background: #1f6feb; border: 1px solid rgba(240,246,252,.1);
+      background: #2563eb; border: 1px solid rgba(240,246,252,.12);
       color: #fff; font-size: .8125rem; font-weight: 600;
       cursor: pointer; font-family: inherit; white-space: nowrap;
       transition: background .15s;
     }
-    .admin-form .btn-sm-primary:hover { background: #388bfd; }
+    .btn-sm-primary:hover { background: #3b82f6; }
 
-    /* ─── Timeline ─── */
-    .timeline {
-      margin-top: .875rem; padding-top: .75rem;
-      border-top: 1px solid var(--border);
+    /* ══════════════════════════════════
+       GRID LAYOUTS
+    ══════════════════════════════════ */
+    .two-col {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 1.25rem;
+      align-items: start;
     }
-    .timeline-title {
-      font-size: .625rem; font-weight: 700; text-transform: uppercase;
-      letter-spacing: .07em; color: var(--text-dim); margin-bottom: .625rem;
-    }
-    .tl-list { list-style: none; display: flex; flex-direction: column; gap: .375rem; }
-    .tl-item {
-      display: flex; align-items: flex-start; gap: .5rem;
-      font-size: .75rem;
-    }
-    .tl-dot {
-      width: 8px; height: 8px; border-radius: 50%;
-      background: var(--blue); flex-shrink: 0;
-      margin-top: .2rem;
-    }
-    .tl-text { color: var(--text); line-height: 1.4; }
-    .tl-text .tl-meta { color: var(--text-dim); margin-left: .25rem; font-size: .6875rem; }
 
-    /* ─── Responsive ─── */
-    @media (max-width: 1024px) {
-      .main-grid { grid-template-columns: 1fr; }
+    /* Admin form */
+    .admin-form {
+      display: flex; align-items: flex-end; gap: .625rem; flex-wrap: wrap;
+      margin-top: .875rem;
+    }
+    .admin-form .fgroup { margin-bottom: 0; min-width: 100px; flex: 1; }
+    .admin-form input { padding: .4375rem .625rem; font-size: .8125rem; }
+    .admin-section-title {
+      font-size: .75rem; font-weight: 600; color: var(--text-muted);
+      margin-bottom: .75rem; padding-bottom: .625rem; border-bottom: 1px solid var(--border);
+    }
+    .admin-block { margin-bottom: 1.5rem; }
+    .admin-block:last-child { margin-bottom: 0; }
+
+    /* Last updated */
+    #lastUp { font-size: .6875rem; color: var(--text-dim); white-space: nowrap; }
+
+    /* ══════════════════════════════════
+       RESPONSIVE
+    ══════════════════════════════════ */
+    @media (max-width: 1100px) {
+      .two-col { grid-template-columns: 1fr; }
+      .stat-row { grid-template-columns: repeat(2, 1fr); }
     }
     @media (max-width: 768px) {
-      .pipeline { grid-template-columns: repeat(3, 1fr); }
-      .stage:nth-child(3) { border-right: none; }
-      .stage:nth-child(3)::after { display: none; }
-      .stage:nth-child(4), .stage:nth-child(5) { border-top: 1px solid var(--border); }
+      :root { --sidebar-w: 0px; }
+      .sidebar { display: none; }
+      .stat-row { grid-template-columns: repeat(2, 1fr); }
     }
-    @media (max-width: 540px) {
-      .hdr { padding: 0 1rem; }
-      .logo-divider, .logo-tagline { display: none; }
-      .page { padding: 1rem 1rem 3rem; }
-      .pipeline { grid-template-columns: 1fr 1fr; }
-      .stage:nth-child(2) { border-right: none; }
-      .stage:nth-child(2)::after { display: none; }
-      .stage:nth-child(3), .stage:nth-child(4), .stage:nth-child(5) { border-top: 1px solid var(--border); }
-      .fgrid-2 { grid-template-columns: 1fr; }
-      .tbl-search { width: 100% !important; }
-      .tbl-top { flex-direction: column; align-items: flex-start; }
+    @media (max-width: 480px) {
+      .stat-row { grid-template-columns: 1fr 1fr; }
+      .page { padding: 1rem; }
     }
   </style>
 </head>
 <body>
 
-<!-- ══ Header ══ -->
-<header class="hdr" role="banner">
-  <div class="hdr-left">
+<!-- ══════════════════════════════════
+     SIDEBAR
+══════════════════════════════════ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
     <div class="logo-icon" aria-hidden="true">⚡</div>
-    <span class="logo-name">DeployPulse</span>
-    <div class="logo-divider" role="separator" aria-hidden="true"></div>
-    <span class="logo-tagline">Deployment Governance Platform</span>
+    <span class="logo-text">DeployPulse</span>
   </div>
-  <div class="hdr-right">
-    <span class="status-pill pill-warn" id="apiPill" role="status" aria-live="polite">
-      <span class="dot" aria-hidden="true"></span>
-      <span id="apiPillText">Connecting…</span>
-    </span>
-    <div class="user-pill" id="userPill" onclick="toggleUserMenu()" aria-haspopup="true" aria-expanded="false" tabindex="0" role="button" aria-label="User menu">
-      <div class="user-avatar" id="userAvatar" aria-hidden="true">?</div>
-      <span id="userDisplayName">—</span>
-      <span aria-hidden="true" style="color:var(--text-dim);font-size:.6rem">▾</span>
-      <div class="user-dropdown" id="userDropdown" role="menu">
-        <div class="user-dd-info">
-          <div class="user-dd-name" id="ddName">—</div>
-          <div class="user-dd-role" id="ddRole">—</div>
-        </div>
-        <button class="user-dd-btn" onclick="signOut()" role="menuitem">
-          <span aria-hidden="true">↩</span> Sign out
-        </button>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">General</div>
+    <button class="nav-item active" id="nav-all" onclick="switchNav('all', this)">
+      <span class="nav-icon">◈</span> Dashboard
+    </button>
+    <button class="nav-item" id="nav-history" onclick="switchNav('history', this)">
+      <span class="nav-icon">≡</span> All Requests
+    </button>
+  </div>
+
+  <div class="sidebar-section" id="approverSection" style="display:none">
+    <div class="sidebar-section-label">Approvals</div>
+    <button class="nav-item" id="nav-pending" onclick="switchNav('pending', this)">
+      <span class="nav-icon">⏳</span> Pending Approval
+      <span class="nav-badge" id="pendingBadge" style="display:none">0</span>
+    </button>
+  </div>
+
+  <div class="sidebar-section" id="adminSection" style="display:none">
+    <div class="sidebar-section-label">Admin</div>
+    <button class="nav-item" id="nav-freeze" onclick="switchNav('freeze', this)">
+      <span class="nav-icon">❄</span> Freeze Windows
+    </button>
+    <button class="nav-item" id="nav-locks" onclick="switchNav('locks', this)">
+      <span class="nav-icon">🔒</span> Service Locks
+    </button>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="user-card" onclick="toggleUserMenu()" id="userCard">
+      <div class="user-avatar" id="userAvatar">?</div>
+      <div class="user-info">
+        <div class="user-name" id="userName">—</div>
+        <div class="user-role" id="userRole">—</div>
+      </div>
+      <div class="user-dropdown" id="userDropdown">
+        <button class="user-dd-btn" onclick="signOut()">↩ Sign out</button>
       </div>
     </div>
   </div>
-</header>
+</aside>
 
-<main class="page" id="main">
+<!-- ══════════════════════════════════
+     MAIN
+══════════════════════════════════ -->
+<div class="main-wrapper">
 
-  <!-- ══ Pipeline ══ -->
-  <section aria-label="Deployment pipeline overview">
-    <div class="pipeline" role="list">
-      <div class="stage" data-color="blue" role="listitem">
-        <div class="stage-lbl">Submitted</div>
-        <div class="stage-val" id="pTotal" aria-label="Total submitted">—</div>
-        <div class="stage-desc">total requests</div>
+  <!-- Top bar -->
+  <header class="topbar">
+    <div>
+      <div class="topbar-title" id="topbarTitle">Dashboard</div>
+      <div class="topbar-sub" id="topbarSub">Deployment Governance Platform</div>
+    </div>
+    <div class="topbar-right">
+      <span id="lastUp"></span>
+      <span class="api-pill pill-warn" id="apiPill">
+        <span class="dot"></span>
+        <span id="apiPillText">Connecting…</span>
+      </span>
+      <button class="btn-icon" onclick="loadRequests()">
+        <span id="spinIcon">↺</span> Refresh
+      </button>
+    </div>
+  </header>
+
+  <!-- ── Dashboard view ── -->
+  <div id="view-all" class="page">
+
+    <!-- Stat cards -->
+    <div class="stat-row">
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <span class="stat-label">Total Requests</span>
+          <div class="stat-icon blue">📋</div>
+        </div>
+        <div class="stat-value" id="sTotal">—</div>
+        <div class="stat-footer">All time records</div>
       </div>
-      <div class="stage" data-color="purple" role="listitem">
-        <div class="stage-lbl">Validating</div>
-        <div class="stage-val" id="pValidated" aria-label="Validating or pending">—</div>
-        <div class="stage-desc">in-flight checks</div>
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <span class="stat-label">Pending Review</span>
+          <div class="stat-icon amber">⏳</div>
+        </div>
+        <div class="stat-value" id="sPending">—</div>
+        <div class="stat-footer">Awaiting manual approval</div>
       </div>
-      <div class="stage" data-color="amber" role="listitem">
-        <div class="stage-lbl">Approved</div>
-        <div class="stage-val" id="pPending" aria-label="Approved or deploying">—</div>
-        <div class="stage-desc">approved &amp; deploying</div>
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <span class="stat-label">Completed</span>
+          <div class="stat-icon green">✓</div>
+        </div>
+        <div class="stat-value" id="sCompleted">—</div>
+        <div class="stat-footer">Successful deployments</div>
       </div>
-      <div class="stage" data-color="green" role="listitem">
-        <div class="stage-lbl">Completed</div>
-        <div class="stage-val" id="pApproved" aria-label="Completed">—</div>
-        <div class="stage-desc">deployments done</div>
-      </div>
-      <div class="stage" data-color="red" role="listitem">
-        <div class="stage-lbl">Rejected / Failed</div>
-        <div class="stage-val" id="pRejected" aria-label="Rejected or failed">—</div>
-        <div class="stage-desc">blocked or errored</div>
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <span class="stat-label">Failed / Rejected</span>
+          <div class="stat-icon red">✕</div>
+        </div>
+        <div class="stat-value" id="sFailed">—</div>
+        <div class="stat-footer">Blocked or errored</div>
       </div>
     </div>
-  </section>
 
-  <!-- ══ Tab bar ══ -->
-  <nav class="tab-bar" aria-label="Dashboard sections" id="tabBar">
-    <button class="tab active" aria-pressed="true"  onclick="switchTab('all',this)">All Requests</button>
-    <!-- Approver/Admin tabs injected by JS -->
-  </nav>
+    <!-- Main 2-column -->
+    <div class="two-col">
 
-  <!-- ══ All Requests panel ══ -->
-  <div id="allPanel">
-    <!-- ── Main two-column ── -->
-    <div class="main-grid">
-
-      <!-- ── Submit form ── -->
-      <section aria-label="Submit deployment request">
-        <div class="card">
-          <div class="card-head">
-            <h2 class="card-title">New Deployment Request</h2>
+      <!-- Submit form -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">New Deployment Request</div>
+            <div class="card-sub">Submit a service deployment for review</div>
           </div>
-          <div class="card-body">
-            <form id="reqForm" novalidate onsubmit="handleSubmit(event)">
-              <div class="fgrid-2">
-                <div class="fgroup">
-                  <label for="svcName">
-                    Service Name <span class="req-star" aria-hidden="true">*</span>
-                  </label>
-                  <input
-                    id="svcName" name="service_name" type="text"
-                    placeholder="e.g. payment-service"
-                    autocomplete="off" autocorrect="off" spellcheck="false"
-                    aria-required="true" aria-describedby="svcErr"
-                  />
-                  <span class="field-err" id="svcErr" role="alert">Required</span>
-                </div>
-                <div class="fgroup">
-                  <label for="envSel">Environment <span class="req-star" aria-hidden="true">*</span></label>
-                  <select id="envSel" name="environment" aria-required="true" onchange="onEnvChange()">
-                    <option value="dev">dev</option>
-                    <option value="qa">qa</option>
-                    <option value="staging">staging</option>
-                    <option value="production">production</option>
-                  </select>
-                </div>
+        </div>
+        <div class="card-body">
+          <form id="reqForm" novalidate onsubmit="handleSubmit(event)">
+            <div class="fgrid-2">
+              <div class="fgroup">
+                <label for="svcName">Service Name <span class="req-star">*</span></label>
+                <input id="svcName" type="text" placeholder="e.g. payment-service" autocomplete="off" aria-required="true" aria-describedby="svcErr" />
+                <span class="field-err" id="svcErr" role="alert">Required</span>
               </div>
-              <div class="fgrid-2" style="margin-top:.75rem">
-                <div class="fgroup">
-                  <label for="version">
-                    Version <span class="req-star" aria-hidden="true">*</span>
-                  </label>
-                  <input
-                    id="version" name="version" type="text"
-                    placeholder="e.g. v2.3.1"
-                    autocomplete="off" autocorrect="off" spellcheck="false"
-                    aria-required="true" aria-describedby="verErr"
-                  />
-                  <span class="field-err" id="verErr" role="alert">Required</span>
-                </div>
-                <div class="fgroup">
-                  <label for="requester">
-                    Requester <span class="req-star" aria-hidden="true">*</span>
-                  </label>
-                  <input
-                    id="requester" name="requester" type="text"
-                    placeholder="e.g. ayisha.iffah"
-                    autocomplete="off" autocorrect="off" spellcheck="false"
-                    aria-required="true" aria-describedby="reqErr"
-                  />
-                  <span class="field-err" id="reqErr" role="alert">Required</span>
-                </div>
+              <div class="fgroup">
+                <label for="envSel">Environment <span class="req-star">*</span></label>
+                <select id="envSel" aria-required="true" onchange="onEnvChange()">
+                  <option value="dev">dev</option>
+                  <option value="qa">qa</option>
+                  <option value="staging">staging</option>
+                  <option value="production">production</option>
+                </select>
               </div>
-              <div class="fgroup" style="margin-top:.75rem">
-                <label for="notes">
-                  Notes <span class="opt-label" id="notesOptLabel">(optional)</span><span class="req-star" id="notesReqStar" aria-hidden="true" style="display:none">*</span>
-                </label>
-                <input
-                  id="notes" name="notes" type="text"
-                  placeholder="Brief description of this change"
-                  autocomplete="off"
-                />
-                <span class="field-err" id="notesErr" role="alert">Required for emergency requests</span>
+            </div>
+            <div class="fgrid-2">
+              <div class="fgroup">
+                <label for="version">Version <span class="req-star">*</span></label>
+                <input id="version" type="text" placeholder="e.g. v2.3.1" autocomplete="off" aria-required="true" aria-describedby="verErr" />
+                <span class="field-err" id="verErr" role="alert">Required</span>
               </div>
+              <div class="fgroup">
+                <label for="requester">Requester <span class="req-star">*</span></label>
+                <input id="requester" type="text" placeholder="e.g. alice" autocomplete="off" aria-required="true" aria-describedby="reqErr" />
+                <span class="field-err" id="reqErr" role="alert">Required</span>
+              </div>
+            </div>
+            <div class="fgroup">
+              <label for="notes">Notes <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-dim)" id="notesOptLabel">(optional)</span><span class="req-star" id="notesReqStar" style="display:none">*</span></label>
+              <input id="notes" type="text" placeholder="Brief description of this change" autocomplete="off" />
+              <span class="field-err" id="notesErr" role="alert">Required for emergency requests</span>
+            </div>
 
-              <!-- Emergency Change toggle -->
-              <div class="fgroup" style="margin-top:.75rem">
-                <label for="emergencyChk" style="display:flex;align-items:center;gap:.5rem;cursor:pointer;text-transform:none;letter-spacing:0;font-size:.8125rem;font-weight:500;color:var(--text)">
-                  <input id="emergencyChk" name="is_emergency" type="checkbox"
-                    style="width:auto;accent-color:var(--red);cursor:pointer;flex-shrink:0"
-                    onchange="onEmergencyChange()" aria-describedby="emergencyWarn"
-                  />
-                  <span>Emergency Change <span style="color:var(--text-dim);font-size:.6875rem;font-weight:400">(fast-track — bypasses freeze windows)</span></span>
-                </label>
-              </div>
-              <div class="prod-warn" id="emergencyWarn" role="alert" aria-live="polite">
-                <span class="prod-warn-icon" aria-hidden="true">⚠</span>
-                <span>
-                  <strong>Emergency fast-track activated.</strong>
-                  Freeze window checks will be bypassed. A mandatory reason in the Notes field is required.
-                </span>
-              </div>
+            <!-- Emergency Change toggle -->
+            <div class="fgroup">
+              <label for="emergencyChk" style="display:flex;align-items:center;gap:.5rem;cursor:pointer;text-transform:none;letter-spacing:0;font-size:.8125rem;font-weight:500;color:var(--text)">
+                <input id="emergencyChk" type="checkbox" onchange="onEmergencyChange()" />
+                <span>Emergency Change <span style="color:var(--text-dim);font-size:.6875rem;font-weight:400">(fast-track — bypasses freeze windows)</span></span>
+              </label>
+            </div>
+            <div class="prod-warn" id="emergencyWarn" role="alert">
+              <span>⚠</span>
+              <span><strong>Emergency fast-track activated.</strong> Freeze windows bypassed. Notes field is mandatory.</span>
+            </div>
 
-              <!-- Production warning: shown when production selected -->
-              <div class="prod-warn" id="prodWarn" role="alert" aria-live="polite">
-                <span class="prod-warn-icon" aria-hidden="true">⚠</span>
-                <span>
-                  <strong>Production environment selected.</strong>
-                  Production deployments require manual approval by an Approver.
-                </span>
-              </div>
+            <div class="prod-warn" id="prodWarn" role="alert">
+              <span>⚠</span>
+              <span><strong>Production selected.</strong> Requires manual approval by an Approver before deployment.</span>
+            </div>
 
-              <button class="btn-submit" id="submitBtn" type="submit">
-                Submit Request
-              </button>
-            </form>
+            <button class="btn-primary" id="submitBtn" type="submit">Submit Request</button>
+          </form>
+          <div class="alert" id="alertBox" role="alert">
+            <span id="alertIcon"></span>
+            <span id="alertMsg"></span>
+          </div>
+        </div>
+      </div>
 
-            <div class="alert" id="alertBox" role="alert" aria-live="assertive">
-              <span class="alert-icon" aria-hidden="true" id="alertIcon"></span>
-              <span id="alertMsg"></span>
+      <!-- Requests table -->
+      <div class="card" style="display:flex;flex-direction:column">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Recent Requests</div>
+          </div>
+          <div class="tbl-controls">
+            <div class="search-wrap">
+              <span class="search-icon">⌕</span>
+              <input class="search-input" type="search" id="searchBox" placeholder="Search…" oninput="onSearch()" aria-label="Search requests" />
+            </div>
+            <div class="flt-grp">
+              <button class="flt-btn active-all" onclick="setFilter('all',this)"><span class="flt-dot"></span>All</button>
+              <button class="flt-btn" onclick="setFilter('approved',this)"><span class="flt-dot"></span>Approved</button>
+              <button class="flt-btn" onclick="setFilter('pending',this)"><span class="flt-dot"></span>Pending</button>
+              <button class="flt-btn" onclick="setFilter('failed',this)"><span class="flt-dot"></span>Failed</button>
             </div>
           </div>
         </div>
-
-        <!-- Flow steps -->
-        <div style="margin-top:.75rem; display:grid; grid-template-columns:1fr 1fr 1fr; gap:.5rem;">
-          <div class="card" style="overflow:visible">
-            <div style="padding:.625rem .75rem">
-              <div style="font-size:.6875rem; font-weight:600; color:var(--text-muted); margin-bottom:.2rem;">1 · Validation</div>
-              <div style="font-size:.75rem; color:var(--text-dim); line-height:1.4;">Freeze windows &amp; conflict locks checked via gRPC — instant pass/fail</div>
-            </div>
-          </div>
-          <div class="card">
-            <div style="padding:.625rem .75rem">
-              <div style="font-size:.6875rem; font-weight:600; color:var(--text-muted); margin-bottom:.2rem;">2 · Approval</div>
-              <div style="font-size:.75rem; color:var(--text-dim); line-height:1.4;">Decision queued async via RabbitMQ — dev/qa/staging auto-approved</div>
-            </div>
-          </div>
-          <div class="card">
-            <div style="padding:.625rem .75rem">
-              <div style="font-size:.6875rem; font-weight:600; color:var(--text-muted); margin-bottom:.2rem;">3 · Audit</div>
-              <div style="font-size:.75rem; color:var(--text-dim); line-height:1.4;">Every decision written to the audit log with actor and timestamp</div>
-            </div>
-          </div>
+        <div id="tblRegion" class="tbl-wrap"></div>
+        <div id="pagBar" class="pagination" style="display:none">
+          <span id="pagInfo"></span>
+          <div class="pg-btns" id="pagBtns"></div>
         </div>
-      </section>
-
-      <!-- ── Requests table ── -->
-      <section aria-label="Deployment requests" style="display:flex;flex-direction:column">
-        <div class="card" style="display:flex;flex-direction:column">
-          <div class="card-head" style="flex-wrap:wrap;gap:.5rem">
-            <h2 class="card-title">Deployment Requests</h2>
-            <div class="tbl-top">
-              <div class="tbl-search-wrap">
-                <span class="tbl-search-icon" aria-hidden="true">⌕</span>
-                <input
-                  class="tbl-search" type="search" id="searchBox"
-                  placeholder="Search service or requester…"
-                  aria-label="Search requests"
-                  oninput="onSearch()"
-                />
-              </div>
-              <div class="flt-group" role="group" aria-label="Filter by status">
-                <button class="flt flt-all"      aria-pressed="true"  onclick="setFilter('all',this)">All</button>
-                <button class="flt flt-approved" aria-pressed="false" onclick="setFilter('approved',this)">Approved</button>
-                <button class="flt flt-pending"  aria-pressed="false" onclick="setFilter('pending',this)">Pending</button>
-                <button class="flt flt-rejected" aria-pressed="false" onclick="setFilter('rejected',this)">Rejected</button>
-              </div>
-              <span id="lastUp" aria-live="polite"></span>
-              <button class="btn-icon" onclick="loadRequests()" aria-label="Refresh requests">
-                <span id="spinIcon" aria-hidden="true">↺</span> Refresh
-              </button>
-            </div>
-          </div>
-
-          <div id="tblRegion" class="tbl-wrap" aria-live="polite" aria-label="Requests table"></div>
-          <div id="pagBar" class="pagination" style="display:none" aria-label="Pagination">
-            <span id="pagInfo"></span>
-            <div class="pg-btns" id="pagBtns" role="list"></div>
-          </div>
-        </div>
-      </section>
-
+      </div>
     </div>
-  </div><!-- /allPanel -->
+  </div>
 
-  <!-- ══ Approver panel ══ -->
-  <div id="approverPanel" style="display:none">
-    <div class="card panel-section">
+  <!-- ── All Requests view (same table, full width) ── -->
+  <div id="view-history" class="page" style="display:none">
+    <div class="card">
       <div class="card-head">
-        <h2 class="card-title">Requests Awaiting Manual Approval</h2>
-        <button class="btn-icon" onclick="loadApproverPanel()" aria-label="Refresh approver panel">
-          <span id="approverSpinIcon" aria-hidden="true">↺</span> Refresh
-        </button>
+        <div>
+          <div class="card-title">All Deployment Requests</div>
+          <div class="card-sub">Full history with filtering and search</div>
+        </div>
+        <div class="tbl-controls">
+          <div class="search-wrap">
+            <span class="search-icon">⌕</span>
+            <input class="search-input" type="search" id="searchBox2" placeholder="Search service or requester…" oninput="onSearch2()" />
+          </div>
+          <div class="flt-grp">
+            <button class="flt-btn active-all" onclick="setFilter2('all',this)"><span class="flt-dot"></span>All</button>
+            <button class="flt-btn" onclick="setFilter2('approved',this)"><span class="flt-dot"></span>Approved</button>
+            <button class="flt-btn" onclick="setFilter2('pending',this)"><span class="flt-dot"></span>Pending</button>
+            <button class="flt-btn" onclick="setFilter2('failed',this)"><span class="flt-dot"></span>Failed</button>
+          </div>
+        </div>
       </div>
-      <div id="approverTblRegion" class="tbl-wrap" aria-live="polite"></div>
+      <div id="tblRegion2" class="tbl-wrap"></div>
+      <div id="pagBar2" class="pagination" style="display:none">
+        <span id="pagInfo2"></span>
+        <div class="pg-btns" id="pagBtns2"></div>
+      </div>
     </div>
   </div>
 
-  <!-- ══ Admin panel ══ -->
-  <div id="adminPanel" style="display:none">
-    <div class="card panel-section">
+  <!-- ── Pending Approval view ── -->
+  <div id="view-pending" class="page" style="display:none">
+    <div class="card">
       <div class="card-head">
-        <h2 class="card-title">Admin Controls</h2>
+        <div>
+          <div class="card-title">Pending Manual Approval</div>
+          <div class="card-sub">Production deployment requests awaiting your review</div>
+        </div>
+        <button class="btn-icon" onclick="loadApproverView()">↺ Refresh</button>
+      </div>
+      <div id="approverTblRegion" class="tbl-wrap"></div>
+    </div>
+  </div>
+
+  <!-- ── Freeze Windows view ── -->
+  <div id="view-freeze" class="page" style="display:none">
+    <div class="stat-row" style="grid-template-columns:repeat(2,1fr);max-width:600px">
+      <div class="stat-card">
+        <div class="stat-card-top"><span class="stat-label">Active Windows</span><div class="stat-icon blue">❄</div></div>
+        <div class="stat-value" id="freezeCount">—</div>
+        <div class="stat-footer">Deployment freeze periods</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-top"><span class="stat-label">Blocked Today</span><div class="stat-icon red">🚫</div></div>
+        <div class="stat-value" id="freezeBlocked">—</div>
+        <div class="stat-footer">Requests blocked by freeze</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Freeze Windows</div>
+          <div class="card-sub">Configure deployment freeze periods. Production deploys blocked during these hours.</div>
+        </div>
+        <button class="btn-icon" onclick="loadFreezeWindows()">↺ Refresh</button>
       </div>
       <div class="card-body">
-
-        <!-- Freeze Windows -->
-        <div class="admin-section">
-          <div class="admin-section-title">Freeze Windows</div>
-          <div id="freezeTblRegion" class="tbl-wrap" aria-live="polite"></div>
-          <form class="admin-form" onsubmit="addFreezeWindow(event)">
-            <div class="fgroup">
-              <label for="fwStartHour">Start Hour (0–23)</label>
-              <input id="fwStartHour" type="number" min="0" max="23" placeholder="0" required />
-            </div>
-            <div class="fgroup">
-              <label for="fwEndHour">End Hour (1–24)</label>
-              <input id="fwEndHour" type="number" min="1" max="24" placeholder="6" required />
-            </div>
-            <div class="fgroup" style="flex:2;min-width:180px">
-              <label for="fwDesc">Description</label>
-              <input id="fwDesc" type="text" placeholder="e.g. Nightly freeze" required />
-            </div>
-            <button type="submit" class="btn-sm-primary">Add Freeze Window</button>
-          </form>
-        </div>
-
-        <!-- Service Locks -->
-        <div class="admin-section">
-          <div class="admin-section-title">Service Locks</div>
-          <div id="locksTblRegion" class="tbl-wrap" aria-live="polite"></div>
-          <form class="admin-form" onsubmit="addServiceLock(event)">
-            <div class="fgroup">
-              <label for="lockSvc">Service Name</label>
-              <input id="lockSvc" type="text" placeholder="payment-service" required />
-            </div>
-            <div class="fgroup" style="flex:2;min-width:180px">
-              <label for="lockReason">Reason</label>
-              <input id="lockReason" type="text" placeholder="e.g. Hotfix in progress" required />
-            </div>
-            <button type="submit" class="btn-sm-primary">Add Lock</button>
-          </form>
-        </div>
-
+        <div id="freezeTblRegion"></div>
+        <form class="admin-form" onsubmit="addFreezeWindow(event)" style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)">
+          <div class="fgroup"><label>Start Hour (0–23)</label><input id="fwStartHour" type="number" min="0" max="23" placeholder="0" required /></div>
+          <div class="fgroup"><label>End Hour (1–24)</label><input id="fwEndHour" type="number" min="1" max="24" placeholder="6" required /></div>
+          <div class="fgroup" style="flex:2;min-width:180px"><label>Description</label><input id="fwDesc" type="text" placeholder="e.g. Nightly freeze" required /></div>
+          <button type="submit" class="btn-sm-primary">Add Window</button>
+        </form>
       </div>
     </div>
   </div>
 
-</main>
+  <!-- ── Service Locks view ── -->
+  <div id="view-locks" class="page" style="display:none">
+    <div class="stat-row" style="grid-template-columns:repeat(2,1fr);max-width:600px">
+      <div class="stat-card">
+        <div class="stat-card-top"><span class="stat-label">Active Locks</span><div class="stat-icon amber">🔒</div></div>
+        <div class="stat-value" id="lockCount">—</div>
+        <div class="stat-footer">Services currently locked</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-top"><span class="stat-label">Total Services</span><div class="stat-icon purple">◈</div></div>
+        <div class="stat-value" id="lockServices">—</div>
+        <div class="stat-footer">Unique services tracked</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Service Locks</div>
+          <div class="card-sub">Lock a service to block all deployments until unlocked.</div>
+        </div>
+        <button class="btn-icon" onclick="loadServiceLocks()">↺ Refresh</button>
+      </div>
+      <div class="card-body">
+        <div id="locksTblRegion"></div>
+        <form class="admin-form" onsubmit="addServiceLock(event)" style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)">
+          <div class="fgroup" style="flex:1;min-width:160px"><label>Service Name</label><input id="lockSvc" type="text" placeholder="payment-service" required /></div>
+          <div class="fgroup" style="flex:2;min-width:200px"><label>Reason</label><input id="lockReason" type="text" placeholder="e.g. Hotfix in progress" required /></div>
+          <button type="submit" class="btn-sm-primary">Add Lock</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main-wrapper -->
 
 <script>
-  /* ════════════════════════════════════════
-     Auth guard — redirect to login if no valid session
-  ════════════════════════════════════════ */
-  const SESSION_KEY = 'deploypulse_session';
+/* ══════════════════════════════════
+   Session guard
+══════════════════════════════════ */
+const SESSION_KEY = 'deploypulse_session';
+function getSession() {
+  const raw = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
+  if (!raw) return null;
+  try { const s = JSON.parse(raw); return s.expires > Date.now() ? s : null; }
+  catch { return null; }
+}
+const _session = getSession();
+if (!_session) window.location.replace('login.html');
 
-  function getSession() {
-    const raw = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
-    if (!raw) return null;
-    try {
-      const s = JSON.parse(raw);
-      if (s.expires > Date.now()) return s;
-      localStorage.removeItem(SESSION_KEY);
-      sessionStorage.removeItem(SESSION_KEY);
-      return null;
-    } catch { return null; }
+function signOut() {
+  localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY);
+  window.location.replace('login.html');
+}
+function toggleUserMenu() {
+  document.getElementById('userDropdown').classList.toggle('open');
+}
+document.addEventListener('click', e => {
+  if (!document.getElementById('userCard').contains(e.target))
+    document.getElementById('userDropdown').classList.remove('open');
+});
+
+/* Populate sidebar user */
+if (_session) {
+  const ini = (_session.name || _session.username).slice(0,2).toUpperCase();
+  document.getElementById('userAvatar').textContent = ini;
+  document.getElementById('userName').textContent   = _session.name || _session.username;
+  document.getElementById('userRole').textContent   = _session.role || 'user';
+
+  const role = _session.role || '';
+  if (role === 'approver' || role === 'admin') {
+    document.getElementById('approverSection').style.display = '';
+  }
+  if (role === 'admin') {
+    document.getElementById('adminSection').style.display = '';
+  }
+}
+
+/* ══════════════════════════════════
+   State
+══════════════════════════════════ */
+const API       = 'http://localhost:8001';
+const PAGE_SIZE = 10;
+
+let allRequests  = [];
+let filtered     = [];
+let filtered2    = [];
+let currentPage  = 1;
+let currentPage2 = 1;
+let activeFilter = 'all';
+let activeFilter2= 'all';
+let searchQuery  = '';
+let searchQuery2 = '';
+let sortCol      = 'created_at';
+let sortDir      = 'desc';
+let sortCol2     = 'created_at';
+let sortDir2     = 'desc';
+let isFirstLoad  = true;
+let submitting   = false;
+let activeNav    = 'all';
+
+function apiHeaders() {
+  return {
+    'Content-Type': 'application/json',
+    'X-DP-User':    (_session && _session.username) || '',
+    'X-DP-Role':    (_session && _session.role)     || '',
+  };
+}
+
+/* ══════════════════════════════════
+   Navigation
+══════════════════════════════════ */
+const NAV_TITLES = {
+  all:     ['Dashboard',         'Deployment Governance Platform'],
+  history: ['All Requests',      'Full deployment request history'],
+  pending: ['Pending Approval',  'Production requests awaiting manual review'],
+  freeze:  ['Freeze Windows',    'Configure deployment freeze periods'],
+  locks:   ['Service Locks',     'Lock services to block deployments'],
+};
+
+function switchNav(name, btn) {
+  activeNav = name;
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  else {
+    const el = document.getElementById(`nav-${name}`);
+    if (el) el.classList.add('active');
   }
 
-  const _session = getSession();
-  if (!_session) {
-    window.location.replace('login.html');
-  }
-
-  function signOut() {
-    localStorage.removeItem(SESSION_KEY);
-    sessionStorage.removeItem(SESSION_KEY);
-    window.location.replace('login.html');
-  }
-
-  function toggleUserMenu() {
-    const dd   = document.getElementById('userDropdown');
-    const pill = document.getElementById('userPill');
-    const open = dd.classList.toggle('open');
-    pill.setAttribute('aria-expanded', String(open));
-  }
-
-  /* Close dropdown when clicking outside */
-  document.addEventListener('click', (e) => {
-    if (!document.getElementById('userPill').contains(e.target)) {
-      document.getElementById('userDropdown').classList.remove('open');
-      document.getElementById('userPill').setAttribute('aria-expanded', 'false');
-    }
+  /* Hide all views */
+  ['all','history','pending','freeze','locks'].forEach(v => {
+    const el = document.getElementById(`view-${v}`);
+    if (el) el.style.display = 'none';
   });
+  const target = document.getElementById(`view-${name}`);
+  if (target) target.style.display = '';
 
-  /* Populate user info */
-  if (_session) {
-    const initials = (_session.name || _session.username).slice(0,2).toUpperCase();
-    document.getElementById('userAvatar').textContent      = initials;
-    document.getElementById('userDisplayName').textContent = _session.name || _session.username;
-    document.getElementById('ddName').textContent          = _session.name || _session.username;
-    document.getElementById('ddRole').textContent          = _session.role || 'User';
-  }
+  const [title, sub] = NAV_TITLES[name] || ['DeployPulse', ''];
+  document.getElementById('topbarTitle').textContent = title;
+  document.getElementById('topbarSub').textContent   = sub;
 
-  /* ════════════════════════════════════════
-     State
-  ════════════════════════════════════════ */
-  const API = 'http://localhost:8001';
-  const PAGE_SIZE = 10;
+  if (name === 'pending') loadApproverView();
+  if (name === 'freeze')  loadFreezeWindows();
+  if (name === 'locks')   loadServiceLocks();
+  if (name === 'history') { filtered2 = [...filtered]; renderTable2(); }
+}
 
-  let allRequests  = [];
-  let filtered     = [];
-  let currentPage  = 1;
-  let activeFilter = 'all';
-  let searchQuery  = '';
-  let sortCol      = 'created_at';
-  let sortDir      = 'desc';
-  let isFirstLoad  = true;
-  let submitting   = false;
-  let activeTab    = 'all';
+/* ══════════════════════════════════
+   Helpers
+══════════════════════════════════ */
+function fetchWithTimeout(url, opts, ms) {
+  const ctrl = new AbortController();
+  const id = setTimeout(() => ctrl.abort(), ms);
+  return fetch(url, { ...opts, signal: ctrl.signal })
+    .then(r => { clearTimeout(id); return r; })
+    .catch(e => { clearTimeout(id); throw e; });
+}
 
-  /* ════════════════════════════════════════
-     API headers helper
-  ════════════════════════════════════════ */
-  function apiHeaders() {
-    return {
-      'Content-Type': 'application/json',
-      'X-DP-User':    (_session && _session.username) || '',
-      'X-DP-Role':    (_session && _session.role)     || '',
-    };
-  }
+function ago(iso) {
+  const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 60)    return `${s}s ago`;
+  if (s < 3600)  return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  return `${Math.floor(s / 86400)}d ago`;
+}
 
-  /* ════════════════════════════════════════
-     Tab bar — build role-based tabs on boot
-  ════════════════════════════════════════ */
-  (function buildTabs() {
-    const bar  = document.getElementById('tabBar');
-    const role = (_session && _session.role) || '';
-    if (role === 'approver' || role === 'admin') {
-      const btn = document.createElement('button');
-      btn.className = 'tab';
-      btn.setAttribute('aria-pressed', 'false');
-      btn.textContent = 'Pending Approval';
-      btn.onclick = function() { switchTab('pending', this); };
-      bar.appendChild(btn);
-    }
-    if (role === 'admin') {
-      const btn = document.createElement('button');
-      btn.className = 'tab';
-      btn.setAttribute('aria-pressed', 'false');
-      btn.textContent = 'Admin';
-      btn.onclick = function() { switchTab('admin', this); };
-      bar.appendChild(btn);
-    }
-  })();
+function escHtml(str) {
+  return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
 
-  function switchTab(tab, btn) {
-    activeTab = tab;
-    /* Toggle aria-pressed on all tabs */
-    document.querySelectorAll('.tab-bar .tab').forEach(b => {
-      b.setAttribute('aria-pressed', 'false');
-      b.classList.remove('active');
-    });
-    btn.setAttribute('aria-pressed', 'true');
-    btn.classList.add('active');
+function envChip(env) {
+  const cls = ['dev','qa','staging','production'].includes((env||'').toLowerCase()) ? (env||'').toLowerCase() : '';
+  return `<span class="env ${cls}">${escHtml(env)}</span>`;
+}
 
-    document.getElementById('allPanel').style.display      = tab === 'all'     ? '' : 'none';
-    document.getElementById('approverPanel').style.display = tab === 'pending' ? '' : 'none';
-    document.getElementById('adminPanel').style.display    = tab === 'admin'   ? '' : 'none';
+function statusBadge(status) {
+  const s   = (status || '').toUpperCase();
+  const dot = `<svg width="6" height="6" viewBox="0 0 6 6" aria-hidden="true"><circle cx="3" cy="3" r="3" fill="currentColor"/></svg>`;
+  if (s === 'SUBMITTED')               return `<span class="badge b-submitted">${dot}Submitted</span>`;
+  if (s === 'VALIDATING')              return `<span class="badge b-validating">${dot}Validating…</span>`;
+  if (s === 'VALIDATION_FAILED')       return `<span class="badge b-rejected">${dot}Validation Failed</span>`;
+  if (s === 'PENDING_MANUAL_APPROVAL') return `<span class="badge b-manual">${dot}Manual Review</span>`;
+  if (s === 'PENDING_APPROVAL' || s === 'PENDING') return `<span class="badge b-pending">${dot}Pending</span>`;
+  if (s === 'APPROVED')                return `<span class="badge b-approved">${dot}Approved</span>`;
+  if (s === 'DEPLOYING')               return `<span class="badge b-deploying">${dot}Deploying…</span>`;
+  if (s === 'COMPLETED')               return `<span class="badge b-completed">${dot}Completed</span>`;
+  if (s === 'DEPLOYMENT_FAILED')       return `<span class="badge b-rejected">${dot}Deploy Failed</span>`;
+  if (s === 'REJECTED')                return `<span class="badge b-rejected">${dot}Rejected</span>`;
+  if (s === 'CANCELLED')               return `<span class="badge b-cancelled">${dot}Cancelled</span>`;
+  if (s.includes('APPROVED'))          return `<span class="badge b-approved">${dot}Approved</span>`;
+  if (s.includes('PENDING'))           return `<span class="badge b-pending">${dot}Pending</span>`;
+  return `<span class="badge b-rejected">${dot}${escHtml(status)}</span>`;
+}
 
-    if (tab === 'pending') loadApproverPanel();
-    if (tab === 'admin')   loadAdminPanel();
-  }
+/* ══════════════════════════════════
+   Stat cards
+══════════════════════════════════ */
+function updateStats(data) {
+  const up = s => (s || '').toUpperCase();
+  const pending   = data.filter(r => up(r.status) === 'PENDING_MANUAL_APPROVAL').length;
+  const completed = data.filter(r => up(r.status) === 'COMPLETED').length;
+  const failed    = data.filter(r => ['REJECTED','VALIDATION_FAILED','DEPLOYMENT_FAILED','CANCELLED'].includes(up(r.status))).length;
 
-  /* ════════════════════════════════════════
-     Environment select feedback
-  ════════════════════════════════════════ */
-  function onEnvChange() {
-    const v = document.getElementById('envSel').value;
-    const warn = document.getElementById('prodWarn');
-    warn.classList.toggle('visible', v === 'production');
-  }
+  document.getElementById('sTotal').textContent     = data.length;
+  document.getElementById('sPending').textContent   = pending;
+  document.getElementById('sCompleted').textContent = completed;
+  document.getElementById('sFailed').textContent    = failed;
 
-  function onEmergencyChange() {
-    const checked = document.getElementById('emergencyChk').checked;
-    document.getElementById('emergencyWarn').classList.toggle('visible', checked);
-    document.getElementById('notesOptLabel').style.display = checked ? 'none' : '';
-    document.getElementById('notesReqStar').style.display  = checked ? '' : 'none';
-    if (!checked) {
-      document.getElementById('notes').removeAttribute('aria-invalid');
-      document.getElementById('notesErr').classList.remove('visible');
-    }
-  }
+  /* Pending badge in sidebar */
+  const badge = document.getElementById('pendingBadge');
+  if (pending > 0) { badge.textContent = pending; badge.style.display = ''; }
+  else badge.style.display = 'none';
+}
 
-  /* ════════════════════════════════════════
-     Form validation + submit
-  ════════════════════════════════════════ */
-  function validateField(id, errId) {
-    const el  = document.getElementById(id);
-    const err = document.getElementById(errId);
-    const ok  = el.value.trim().length > 0;
-    el.setAttribute('aria-invalid', ok ? 'false' : 'true');
-    err.classList.toggle('visible', !ok);
-    return ok;
-  }
+/* ══════════════════════════════════
+   Env + form
+══════════════════════════════════ */
+function onEnvChange() {
+  const v = document.getElementById('envSel').value;
+  document.getElementById('prodWarn').classList.toggle('visible', v === 'production');
+}
 
-  function clearFieldError(id, errId) {
-    document.getElementById(id).removeAttribute('aria-invalid');
-    document.getElementById(errId).classList.remove('visible');
-  }
-
-  /* Clear errors on input so they don't linger */
-  ['svcName','version','requester'].forEach(id => {
-    const errMap = { svcName:'svcErr', version:'verErr', requester:'reqErr' };
-    document.getElementById(id).addEventListener('input', () => clearFieldError(id, errMap[id]));
-  });
-  document.getElementById('notes').addEventListener('input', () => {
+function onEmergencyChange() {
+  const checked = document.getElementById('emergencyChk').checked;
+  document.getElementById('emergencyWarn').classList.toggle('visible', checked);
+  document.getElementById('notesOptLabel').style.display = checked ? 'none' : '';
+  document.getElementById('notesReqStar').style.display  = checked ? '' : 'none';
+  if (!checked) {
     document.getElementById('notes').removeAttribute('aria-invalid');
     document.getElementById('notesErr').classList.remove('visible');
+  }
+}
+
+function validateField(id, errId) {
+  const el = document.getElementById(id);
+  const ok = el.value.trim().length > 0;
+  el.setAttribute('aria-invalid', ok ? 'false' : 'true');
+  document.getElementById(errId).classList.toggle('visible', !ok);
+  return ok;
+}
+['svcName','version','requester'].forEach(id => {
+  const errMap = { svcName:'svcErr', version:'verErr', requester:'reqErr' };
+  document.getElementById(id).addEventListener('input', () => {
+    document.getElementById(id).removeAttribute('aria-invalid');
+    document.getElementById(errMap[id]).classList.remove('visible');
   });
+});
+document.getElementById('notes').addEventListener('input', () => {
+  document.getElementById('notes').removeAttribute('aria-invalid');
+  document.getElementById('notesErr').classList.remove('visible');
+});
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    if (submitting) return;
+async function handleSubmit(e) {
+  e.preventDefault();
+  if (submitting) return;
+  const v1 = validateField('svcName','svcErr');
+  const v2 = validateField('version','verErr');
+  const v3 = validateField('requester','reqErr');
+  const isEmergency = document.getElementById('emergencyChk').checked;
+  const notesVal    = document.getElementById('notes').value.trim();
+  let v4 = true;
+  if (isEmergency && !notesVal) {
+    v4 = false;
+    document.getElementById('notes').setAttribute('aria-invalid', 'true');
+    document.getElementById('notesErr').classList.add('visible');
+  }
+  if (!v1 || !v2 || !v3 || !v4) {
+    if (!v1) document.getElementById('svcName').focus();
+    else if (!v2) document.getElementById('version').focus();
+    else if (!v3) document.getElementById('requester').focus();
+    else document.getElementById('notes').focus();
+    return;
+  }
 
-    const v1 = validateField('svcName',   'svcErr');
-    const v2 = validateField('version',   'verErr');
-    const v3 = validateField('requester', 'reqErr');
-    const isEmergency = document.getElementById('emergencyChk').checked;
-    const notesVal    = document.getElementById('notes').value.trim();
-    let v4 = true;
-    if (isEmergency && !notesVal) {
-      v4 = false;
-      document.getElementById('notes').setAttribute('aria-invalid', 'true');
-      document.getElementById('notesErr').classList.add('visible');
+  const payload = {
+    service_name: document.getElementById('svcName').value.trim(),
+    environment:  document.getElementById('envSel').value,
+    version:      document.getElementById('version').value.trim(),
+    requester:    document.getElementById('requester').value.trim(),
+    notes:        notesVal,
+    is_emergency: isEmergency,
+  };
+
+  submitting = true;
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true; btn.textContent = 'Submitting…';
+  hideAlert();
+
+  try {
+    const res  = await fetchWithTimeout(`${API}/v1/requests`, { method:'POST', headers:apiHeaders(), body:JSON.stringify(payload) }, 8000);
+    const data = await res.json();
+    if (res.ok) {
+      showAlert('ok', '✓', `Request accepted — ID ${data.request_id.slice(0,8)}… · Status: ${data.status}`);
+      document.getElementById('reqForm').reset();
+      document.getElementById('prodWarn').classList.remove('visible');
+      document.getElementById('emergencyWarn').classList.remove('visible');
+      document.getElementById('notesOptLabel').style.display = '';
+      document.getElementById('notesReqStar').style.display  = 'none';
+      setTimeout(loadRequests, 500);
+    } else if (res.status === 422) {
+      showAlert('err', '✕', data.detail || 'Validation failed — request blocked.');
+    } else {
+      showAlert('err', '✕', data.detail || `Submission failed (HTTP ${res.status}).`);
     }
-    if (!v1 || !v2 || !v3 || !v4) {
-      if (!v1) document.getElementById('svcName').focus();
-      else if (!v2) document.getElementById('version').focus();
-      else if (!v3) document.getElementById('requester').focus();
-      else document.getElementById('notes').focus();
+  } catch (err) {
+    showAlert('err', '✕', `Cannot reach API — is Docker Compose running? (${err.message})`);
+  } finally {
+    submitting = false; btn.disabled = false; btn.textContent = 'Submit Request';
+  }
+}
+
+function showAlert(type, icon, msg) {
+  const box = document.getElementById('alertBox');
+  document.getElementById('alertIcon').textContent = icon;
+  document.getElementById('alertMsg').textContent  = msg;
+  box.className = `alert alert-${type} visible`;
+  if (type === 'ok') setTimeout(hideAlert, 8000);
+}
+function hideAlert() { document.getElementById('alertBox').className = 'alert'; }
+
+/* ══════════════════════════════════
+   Filter / search / sort — Table 1
+══════════════════════════════════ */
+function setFilter(f, btn) {
+  activeFilter = f; currentPage = 1;
+  document.querySelectorAll('#view-all .flt-btn').forEach(b => b.className = 'flt-btn');
+  btn.className = `flt-btn active-${f}`;
+  applyFilters();
+}
+function onSearch() { searchQuery = document.getElementById('searchBox').value.toLowerCase(); currentPage = 1; applyFilters(); }
+function setSort(col) {
+  if (sortCol === col) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+  else { sortCol = col; sortDir = 'desc'; }
+  document.querySelectorAll('#view-all .sort-btn').forEach(b => { b.classList.remove('asc','desc'); if (b.dataset.col === col) b.classList.add(sortDir); });
+  applyFilters();
+}
+
+function applyFilters() {
+  filtered = filterData(allRequests, activeFilter, searchQuery);
+  filtered.sort((a, b) => compare(a, b, sortCol, sortDir));
+  renderTable();
+}
+
+/* Filter / search / sort — Table 2 */
+function setFilter2(f, btn) {
+  activeFilter2 = f; currentPage2 = 1;
+  document.querySelectorAll('#view-history .flt-btn').forEach(b => b.className = 'flt-btn');
+  btn.className = `flt-btn active-${f}`;
+  applyFilters2();
+}
+function onSearch2() { searchQuery2 = document.getElementById('searchBox2').value.toLowerCase(); currentPage2 = 1; applyFilters2(); }
+function setSort2(col) {
+  if (sortCol2 === col) sortDir2 = sortDir2 === 'asc' ? 'desc' : 'asc';
+  else { sortCol2 = col; sortDir2 = 'desc'; }
+  document.querySelectorAll('#view-history .sort-btn').forEach(b => { b.classList.remove('asc','desc'); if (b.dataset.col === col) b.classList.add(sortDir2); });
+  applyFilters2();
+}
+function applyFilters2() {
+  filtered2 = filterData(allRequests, activeFilter2, searchQuery2);
+  filtered2.sort((a, b) => compare(a, b, sortCol2, sortDir2));
+  renderTable2();
+}
+
+function filterData(data, filter, query) {
+  return data.filter(r => {
+    const s = (r.status || '').toUpperCase();
+    if (filter === 'approved' && !s.includes('APPROVED')) return false;
+    if (filter === 'pending'  && !s.includes('PENDING'))  return false;
+    if (filter === 'failed'   && !['REJECTED','VALIDATION_FAILED','DEPLOYMENT_FAILED','CANCELLED'].includes(s)) return false;
+    if (query) {
+      const h = `${r.service_name} ${r.requester} ${r.version} ${r.environment}`.toLowerCase();
+      if (!h.includes(query)) return false;
+    }
+    return true;
+  });
+}
+
+function compare(a, b, col, dir) {
+  let av = a[col] ?? '', bv = b[col] ?? '';
+  if (col === 'created_at') { av = new Date(av); bv = new Date(bv); }
+  if (av < bv) return dir === 'asc' ? -1 : 1;
+  if (av > bv) return dir === 'asc' ? 1 : -1;
+  return 0;
+}
+
+/* ══════════════════════════════════
+   Cancel
+══════════════════════════════════ */
+const CANCELLABLE = new Set(['SUBMITTED','VALIDATING','PENDING_MANUAL_APPROVAL','PENDING_APPROVAL','APPROVED']);
+function canCancel(r) {
+  if (!_session) return false;
+  if (!CANCELLABLE.has((r.status||'').toUpperCase())) return false;
+  return r.requester === _session.username || _session.role === 'admin';
+}
+async function cancelRequest(id) {
+  if (!confirm('Cancel this deployment request?')) return;
+  try {
+    const res = await fetchWithTimeout(`${API}/v1/requests/${encodeURIComponent(id)}/cancel`, { method:'POST', headers:apiHeaders(), body:JSON.stringify({ comment:'' }) }, 8000);
+    if (!res.ok) { const d = await res.json().catch(()=>({})); alert(`Cancel failed: ${d.detail||`HTTP ${res.status}`}`); return; }
+    await loadRequests();
+  } catch (err) { alert(`Cancel error: ${err.message}`); }
+}
+
+/* ══════════════════════════════════
+   Timeline
+══════════════════════════════════ */
+async function loadTimeline(requestId, el) {
+  el.innerHTML = `<span style="color:var(--text-dim);font-size:.75rem">Loading timeline…</span>`;
+  try {
+    const res = await fetchWithTimeout(`${API}/v1/requests/${encodeURIComponent(requestId)}/history`, { headers:apiHeaders() }, 6000);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const history = await res.json();
+    if (!Array.isArray(history) || !history.length) { el.innerHTML = `<span style="color:var(--text-dim);font-size:.75rem">No history available.</span>`; return; }
+    el.innerHTML = `<ul class="tl-list">${history.map(h => `
+      <li class="tl-item">
+        <span class="tl-dot"></span>
+        <span class="tl-text">
+          <strong>${escHtml(h.from_status||'—')}</strong> → <strong>${escHtml(h.to_status||'—')}</strong>
+          <span class="tl-meta">(${escHtml(h.actor||'system')}${h.created_at ? ', ' + ago(h.created_at) : ''})</span>
+        </span>
+      </li>`).join('')}</ul>`;
+  } catch (err) {
+    el.innerHTML = `<span style="color:var(--text-dim);font-size:.75rem">Could not load: ${escHtml(err.message)}</span>`;
+  }
+}
+
+/* ══════════════════════════════════
+   Build table HTML (shared)
+══════════════════════════════════ */
+function buildTableHTML(page, start, prefix, sortFn) {
+  const rows = page.map((r, i) => {
+    const uid  = `${prefix}-${start + i}`;
+    const full = escHtml(new Date(r.created_at).toLocaleString());
+    const cb   = canCancel(r) ? `<button class="btn-cancel-sm" onclick="cancelRequest('${escHtml(r.request_id)}')">Cancel</button>` : '';
+    return `
+      <tr role="button" tabindex="0"
+          aria-expanded="false" aria-controls="${uid}"
+          onclick="toggleDetail(this,'${uid}','${escHtml(r.request_id)}')"
+          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleDetail(this,'${uid}','${escHtml(r.request_id)}');}">
+        <td class="mono">${escHtml(r.request_id.slice(0,8))}…</td>
+        <td class="svc">${escHtml(r.service_name)}</td>
+        <td>${envChip(r.environment)}</td>
+        <td class="dim">${escHtml(r.version)}</td>
+        <td class="dim">${escHtml(r.requester)}</td>
+        <td>${statusBadge(r.status)}${r.is_emergency ? '&nbsp;<span class="badge b-emergency">⚡ Emergency</span>' : ''}</td>
+        <td class="dim" title="${full}">${ago(r.created_at)}</td>
+      </tr>
+      <tr class="detail-row" id="${uid}">
+        <td colspan="7">
+          <div class="detail-inner">
+            <div class="detail-grid">
+              <div class="dkv"><span class="dk">Request ID</span><span class="dv mono">${escHtml(r.request_id)}</span></div>
+              <div class="dkv"><span class="dk">Environment</span><span class="dv">${envChip(r.environment)}</span></div>
+              <div class="dkv"><span class="dk">Status</span><span class="dv">${statusBadge(r.status)}</span></div>
+              <div class="dkv"><span class="dk">Submitted</span><span class="dv">${full}</span></div>
+              <div class="dkv"><span class="dk">Notes</span><span class="dv">${r.notes ? escHtml(r.notes) : '<span style="color:var(--text-dim)">—</span>'}</span></div>
+              <div class="dkv"><span class="dk">Emergency</span><span class="dv">${r.is_emergency ? '<span class="badge b-emergency">⚡ Emergency Change</span>' : '<span style="color:var(--text-dim)">No</span>'}</span></div>
+              ${r.approver ? `<div class="dkv"><span class="dk">Approver</span><span class="dv">${escHtml(r.approver)}</span></div>` : ''}
+            </div>
+            ${cb ? `<div class="detail-actions">${cb}</div>` : ''}
+            <div class="timeline">
+              <div class="timeline-label">Status Timeline</div>
+              <div id="tl-${uid}"><span style="color:var(--text-dim);font-size:.75rem">Expand to load…</span></div>
+            </div>
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+
+  const sh = (col, lbl, fn) => `<button class="sort-btn ${sortCol === col && prefix === 'dr' ? sortDir : sortCol2 === col && prefix === 'dr2' ? sortDir2 : ''}" data-col="${col}" onclick="${fn}('${col}')">${lbl}<span class="sort-ic"></span></button>`;
+  const isT1 = prefix === 'dr';
+  const sf = isT1 ? 'setSort' : 'setSort2';
+
+  return `
+    <table>
+      <thead><tr>
+        <th>ID</th>
+        <th>${sh('service_name','Service',sf)}</th>
+        <th>${sh('environment','Env',sf)}</th>
+        <th>${sh('version','Version',sf)}</th>
+        <th>${sh('requester','Requester',sf)}</th>
+        <th>${sh('status','Status',sf)}</th>
+        <th>${sh('created_at','When',sf)}</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+function toggleDetail(row, uid, requestId) {
+  const detail   = document.getElementById(uid);
+  const expanded = row.getAttribute('aria-expanded') === 'true';
+  row.setAttribute('aria-expanded', String(!expanded));
+  row.classList.toggle('expanded', !expanded);
+  detail.classList.toggle('open', !expanded);
+  if (!expanded && requestId) {
+    const tlEl = document.getElementById(`tl-${uid}`);
+    if (tlEl) loadTimeline(requestId, tlEl);
+  }
+}
+
+/* ══════════════════════════════════
+   Render Table 1
+══════════════════════════════════ */
+function renderSkeleton() {
+  document.getElementById('tblRegion').innerHTML = `
+    <table><thead><tr><th>ID</th><th>Service</th><th>Env</th><th>Version</th><th>Requester</th><th>Status</th><th>When</th></tr></thead>
+    <tbody>${Array.from({length:5},()=>`<tr>${Array.from({length:7},(_,i)=>`<td><div class="skel-bar" style="width:${40+Math.random()*80}px"></div></td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+
+function renderTable() {
+  const region  = document.getElementById('tblRegion');
+  const pagBar  = document.getElementById('pagBar');
+  if (!filtered.length) {
+    pagBar.style.display = 'none';
+    const isSearch = searchQuery.length > 0 || activeFilter !== 'all';
+    region.innerHTML = `<div class="empty"><div class="empty-icon">${isSearch ? '⊘' : '○'}</div><div class="empty-title">${isSearch ? 'No matching requests' : 'No requests yet'}</div><div class="empty-sub">${isSearch ? 'Try a different search or filter.' : 'Submit a request using the form.'}</div></div>`;
+    return;
+  }
+  const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
+  currentPage = Math.min(currentPage, totalPages);
+  const start = (currentPage - 1) * PAGE_SIZE;
+  region.innerHTML = buildTableHTML(filtered.slice(start, start + PAGE_SIZE), start, 'dr', 'setSort');
+  renderPagination('pagBar','pagInfo','pagBtns', currentPage, totalPages, filtered.length, p => { currentPage = p; renderTable(); });
+}
+
+function renderTable2() {
+  const region  = document.getElementById('tblRegion2');
+  const pagBar  = document.getElementById('pagBar2');
+  if (!filtered2.length) {
+    pagBar.style.display = 'none';
+    region.innerHTML = `<div class="empty"><div class="empty-icon">○</div><div class="empty-title">No requests yet</div></div>`;
+    return;
+  }
+  const totalPages = Math.ceil(filtered2.length / PAGE_SIZE);
+  currentPage2 = Math.min(currentPage2, totalPages);
+  const start = (currentPage2 - 1) * PAGE_SIZE;
+  region.innerHTML = buildTableHTML(filtered2.slice(start, start + PAGE_SIZE), start, 'dr2', 'setSort2');
+  renderPagination('pagBar2','pagInfo2','pagBtns2', currentPage2, totalPages, filtered2.length, p => { currentPage2 = p; renderTable2(); });
+}
+
+function renderPagination(barId, infoId, btnsId, cur, total, count, goFn) {
+  const pagBar = document.getElementById(barId);
+  if (total <= 1) { pagBar.style.display = 'none'; return; }
+  pagBar.style.display = 'flex';
+  document.getElementById(infoId).textContent = `${(cur-1)*PAGE_SIZE+1}–${Math.min(cur*PAGE_SIZE,count)} of ${count}`;
+  const pages = [];
+  if (cur > 1) pages.push({ label: '‹', page: cur - 1 });
+  for (let p = Math.max(1,cur-2); p <= Math.min(total, Math.max(1,cur-2)+4); p++) pages.push({ label: String(p), page: p });
+  if (cur < total) pages.push({ label: '›', page: cur + 1 });
+  document.getElementById(btnsId).innerHTML = pages.map(({label,page}) =>
+    `<button class="pg-btn ${page === cur && label !== '‹' && label !== '›' ? 'active' : ''}" onclick="(${goFn.toString()})(${page})">${label}</button>`
+  ).join('');
+}
+
+/* ══════════════════════════════════
+   Load requests
+══════════════════════════════════ */
+async function loadRequests() {
+  const spin = document.getElementById('spinIcon');
+  spin.classList.add('spinning');
+  try {
+    const res = await fetchWithTimeout(`${API}/v1/requests`, { headers: apiHeaders() }, 6000);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    allRequests = await res.json();
+    setApiStatus('ok');
+    updateStats(allRequests);
+    applyFilters();
+    if (activeNav === 'history') applyFilters2();
+    document.getElementById('lastUp').textContent = `Updated ${new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
+    isFirstLoad = false;
+  } catch (err) {
+    setApiStatus('err');
+    if (isFirstLoad) {
+      document.getElementById('tblRegion').innerHTML = `<div class="empty"><div class="empty-icon">✕</div><div class="empty-title">Cannot connect to API</div><div class="empty-sub">Check that Docker Compose is running.<br><span style="font-size:.6875rem;color:var(--text-dim)">${escHtml(err.message)}</span></div></div>`;
+    }
+  } finally { spin.classList.remove('spinning'); }
+}
+
+function setApiStatus(state) {
+  const pill = document.getElementById('apiPill');
+  const txt  = document.getElementById('apiPillText');
+  pill.className = 'api-pill';
+  if (state === 'ok')  { pill.classList.add('pill-ok');   txt.textContent = 'API connected'; }
+  if (state === 'err') { pill.classList.add('pill-err');  txt.textContent = 'API offline'; }
+  if (state === 'connecting') { pill.classList.add('pill-warn'); txt.textContent = 'Connecting…'; }
+}
+
+/* ══════════════════════════════════
+   Approver view
+══════════════════════════════════ */
+async function loadApproverView() {
+  const region = document.getElementById('approverTblRegion');
+  region.innerHTML = `<div class="empty"><div class="empty-icon" style="animation:spin .7s linear infinite">↺</div><div class="empty-title">Loading…</div></div>`;
+  try {
+    const res = await fetchWithTimeout(`${API}/v1/requests`, { headers: apiHeaders() }, 6000);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const all     = await res.json();
+    const pending = all.filter(r => (r.status||'').toUpperCase() === 'PENDING_MANUAL_APPROVAL');
+
+    if (!pending.length) {
+      region.innerHTML = `<div class="empty"><div class="empty-icon">✓</div><div class="empty-title">All caught up</div><div class="empty-sub">No requests pending manual approval.</div></div>`;
       return;
     }
 
-    const payload = {
-      service_name: document.getElementById('svcName').value.trim(),
-      environment:  document.getElementById('envSel').value,
-      version:      document.getElementById('version').value.trim(),
-      requester:    document.getElementById('requester').value.trim(),
-      notes:        notesVal,
-      is_emergency: isEmergency,
-    };
+    const rows = pending.map(r => `<tr>
+      <td class="svc">${escHtml(r.service_name)}</td>
+      <td>${envChip(r.environment)}</td>
+      <td class="dim">${escHtml(r.version)}</td>
+      <td class="dim">${escHtml(r.requester)}</td>
+      <td class="dim">${ago(r.created_at)}</td>
+      <td style="white-space:nowrap">
+        <button class="btn-approve" onclick="approveRequest('${escHtml(r.request_id)}')">Approve</button>
+        &nbsp;
+        <button class="btn-reject"  onclick="rejectRequest('${escHtml(r.request_id)}')">Reject</button>
+      </td>
+    </tr>`).join('');
 
-    submitting = true;
-    const btn = document.getElementById('submitBtn');
-    btn.disabled = true;
-    btn.textContent = 'Submitting…';
-    hideAlert();
-
-    try {
-      const res = await fetchWithTimeout(`${API}/v1/requests`, {
-        method:  'POST',
-        headers: apiHeaders(),
-        body:    JSON.stringify(payload),
-      }, 8000);
-
-      const data = await res.json();
-
-      if (res.ok) {
-        showAlert('ok', '✓', `Request accepted — ID ${data.request_id.slice(0,8)}… · Status: ${data.status}`);
-        document.getElementById('reqForm').reset();
-        document.getElementById('prodWarn').classList.remove('visible');
-        document.getElementById('emergencyWarn').classList.remove('visible');
-        document.getElementById('notesOptLabel').style.display = '';
-        document.getElementById('notesReqStar').style.display  = 'none';
-        setTimeout(loadRequests, 500);
-      } else if (res.status === 422) {
-        showAlert('err', '✕', data.detail || 'Validation failed — request blocked.');
-      } else {
-        showAlert('err', '✕', data.detail || `Submission failed (HTTP ${res.status}).`);
-      }
-    } catch (err) {
-      if (err.name === 'TimeoutError' || err.name === 'AbortError') {
-        showAlert('err', '✕', 'Request timed out — the service may be overloaded. Try again.');
-      } else {
-        showAlert('err', '✕', `Cannot reach Request Service — is Docker Compose running? (${err.message})`);
-      }
-    } finally {
-      submitting = false;
-      btn.disabled = false;
-      btn.textContent = 'Submit Request';
-    }
+    region.innerHTML = `<table>
+      <thead><tr><th>Service</th><th>Env</th><th>Version</th><th>Requester</th><th>Submitted</th><th>Actions</th></tr></thead>
+      <tbody>${rows}</tbody></table>`;
+  } catch (err) {
+    region.innerHTML = `<div class="empty"><div class="empty-icon">✕</div><div class="empty-title">Could not load</div><div class="empty-sub">${escHtml(err.message)}</div></div>`;
   }
+}
 
-  function showAlert(type, icon, msg) {
-    const box = document.getElementById('alertBox');
-    document.getElementById('alertIcon').textContent = icon;
-    document.getElementById('alertMsg').textContent  = msg;
-    box.className = `alert alert-${type} visible`;
-    if (type === 'ok') setTimeout(hideAlert, 8000);
-  }
-  function hideAlert() {
-    document.getElementById('alertBox').className = 'alert';
-  }
+async function approveRequest(id) {
+  const comment = window.prompt('Approval comment (optional):') ?? '';
+  if (comment === null) return;
+  try {
+    const res = await fetchWithTimeout(`${API}/v1/requests/${encodeURIComponent(id)}/approve`, { method:'POST', headers:apiHeaders(), body:JSON.stringify({comment}) }, 8000);
+    if (!res.ok) { const d = await res.json().catch(()=>({})); alert(`Approve failed: ${d.detail||`HTTP ${res.status}`}`); return; }
+    await loadApproverView(); await loadRequests();
+  } catch (err) { alert(`Error: ${err.message}`); }
+}
 
-  /* ════════════════════════════════════════
-     Helpers
-  ════════════════════════════════════════ */
-  function fetchWithTimeout(url, opts, ms) {
-    const ctrl = new AbortController();
-    const id = setTimeout(() => ctrl.abort(), ms);
-    return fetch(url, { ...opts, signal: ctrl.signal })
-      .then(r => { clearTimeout(id); return r; })
-      .catch(e => { clearTimeout(id); throw e; });
-  }
+async function rejectRequest(id) {
+  const comment = window.prompt('Rejection reason (required):');
+  if (comment === null) return;
+  if (!comment.trim()) { alert('A rejection reason is required.'); return; }
+  try {
+    const res = await fetchWithTimeout(`${API}/v1/requests/${encodeURIComponent(id)}/reject`, { method:'POST', headers:apiHeaders(), body:JSON.stringify({comment}) }, 8000);
+    if (!res.ok) { const d = await res.json().catch(()=>({})); alert(`Reject failed: ${d.detail||`HTTP ${res.status}`}`); return; }
+    await loadApproverView(); await loadRequests();
+  } catch (err) { alert(`Error: ${err.message}`); }
+}
 
-  function ago(iso) {
-    const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
-    if (s < 60)    return `${s}s ago`;
-    if (s < 3600)  return `${Math.floor(s / 60)}m ago`;
-    if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-    return `${Math.floor(s / 86400)}d ago`;
-  }
-
-  function escHtml(str) {
-    return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  }
-
-  function envChip(env) {
-    const cls = ['dev','qa','staging','production'].includes(env) ? env : '';
-    return `<span class="env ${cls}">${escHtml(env)}</span>`;
-  }
-
-  function statusBadge(status) {
-    const s = (status || '').toUpperCase();
-    const dot = `<svg width="6" height="6" viewBox="0 0 6 6" aria-hidden="true"><circle cx="3" cy="3" r="3" fill="currentColor"/></svg>`;
-
-    if (s === 'SUBMITTED')
-      return `<span class="badge b-submitted" title="${escHtml(status)}">${dot}Submitted</span>`;
-    if (s === 'VALIDATING')
-      return `<span class="badge b-validating" title="${escHtml(status)}">${dot}Validating…</span>`;
-    if (s === 'VALIDATION_FAILED')
-      return `<span class="badge b-rejected" title="${escHtml(status)}">${dot}Validation Failed</span>`;
-    if (s === 'PENDING_MANUAL_APPROVAL')
-      return `<span class="badge b-pending" title="${escHtml(status)}">${dot}Manual Review</span>`;
-    if (s === 'PENDING_APPROVAL' || s === 'PENDING')
-      return `<span class="badge b-pending" title="${escHtml(status)}">${dot}Pending</span>`;
-    if (s === 'APPROVED')
-      return `<span class="badge b-approved" title="${escHtml(status)}">${dot}Approved</span>`;
-    if (s === 'REJECTED')
-      return `<span class="badge b-rejected" title="${escHtml(status)}">${dot}Rejected</span>`;
-    if (s === 'DEPLOYING')
-      return `<span class="badge b-deploying" title="${escHtml(status)}">${dot}Deploying…</span>`;
-    if (s === 'COMPLETED')
-      return `<span class="badge b-completed" title="${escHtml(status)}">${dot}Completed</span>`;
-    if (s === 'DEPLOYMENT_FAILED')
-      return `<span class="badge b-rejected" title="${escHtml(status)}">${dot}Deploy Failed</span>`;
-    if (s === 'CANCELLED')
-      return `<span class="badge b-cancelled" title="${escHtml(status)}">${dot}Cancelled</span>`;
-
-    /* Fallback: legacy catch-all */
-    if (s.includes('APPROVED'))
-      return `<span class="badge b-approved" title="${escHtml(status)}">${dot}Approved</span>`;
-    if (s.includes('PENDING'))
-      return `<span class="badge b-pending" title="${escHtml(status)}">${dot}Pending</span>`;
-    return `<span class="badge b-rejected" title="${escHtml(status)}">${dot}Rejected</span>`;
-  }
-
-  /* ════════════════════════════════════════
-     Pipeline stats
-  ════════════════════════════════════════ */
-  function updatePipeline(data) {
-    const up = s => (s || '').toUpperCase();
-
-    const validating = data.filter(r => {
-      const s = up(r.status);
-      return s === 'VALIDATING' || s === 'PENDING_APPROVAL' || s === 'PENDING_MANUAL_APPROVAL';
-    }).length;
-
-    const approvedDeploying = data.filter(r => {
-      const s = up(r.status);
-      return s === 'APPROVED' || s === 'DEPLOYING';
-    }).length;
-
-    const completed = data.filter(r => up(r.status) === 'COMPLETED').length;
-
-    const rejectedFailed = data.filter(r => {
-      const s = up(r.status);
-      return s === 'REJECTED' || s === 'VALIDATION_FAILED' || s === 'DEPLOYMENT_FAILED' || s === 'CANCELLED';
-    }).length;
-
-    document.getElementById('pTotal').textContent    = data.length;
-    document.getElementById('pValidated').textContent = validating;
-    document.getElementById('pPending').textContent   = approvedDeploying;
-    document.getElementById('pApproved').textContent  = completed;
-    document.getElementById('pRejected').textContent  = rejectedFailed;
-  }
-
-  /* ════════════════════════════════════════
-     Filter + search + sort
-  ════════════════════════════════════════ */
-  function setFilter(f, btn) {
-    activeFilter = f;
-    currentPage  = 1;
-    document.querySelectorAll('.flt').forEach(b => b.setAttribute('aria-pressed', 'false'));
-    btn.setAttribute('aria-pressed', 'true');
-    applyFilters();
-  }
-
-  function onSearch() {
-    searchQuery = document.getElementById('searchBox').value.toLowerCase();
-    currentPage = 1;
-    applyFilters();
-  }
-
-  function setSort(col) {
-    if (sortCol === col) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
-    else { sortCol = col; sortDir = 'desc'; }
-    document.querySelectorAll('.sort-btn').forEach(b => {
-      b.classList.remove('asc','desc');
-      if (b.dataset.col === col) b.classList.add(sortDir);
-    });
-    applyFilters();
-  }
-
-  function applyFilters() {
-    const up = s => (s || '').toUpperCase();
-    let data = allRequests.filter(r => {
-      const s = up(r.status);
-      if (activeFilter === 'approved' && !s.includes('APPROVED')) return false;
-      if (activeFilter === 'pending'  && !s.includes('PENDING'))  return false;
-      if (activeFilter === 'rejected' && !s.includes('REJECT') && !s.includes('BLOCK') &&
-          s !== 'VALIDATION_FAILED' && s !== 'DEPLOYMENT_FAILED' && s !== 'CANCELLED') return false;
-      if (searchQuery) {
-        const haystack = `${r.service_name} ${r.requester} ${r.version} ${r.environment}`.toLowerCase();
-        if (!haystack.includes(searchQuery)) return false;
-      }
-      return true;
-    });
-
-    data.sort((a, b) => {
-      let av = a[sortCol] ?? '', bv = b[sortCol] ?? '';
-      if (sortCol === 'created_at') { av = new Date(av); bv = new Date(bv); }
-      if (av < bv) return sortDir === 'asc' ? -1 : 1;
-      if (av > bv) return sortDir === 'asc' ? 1 : -1;
-      return 0;
-    });
-
-    filtered = data;
-    renderTable();
-  }
-
-  /* ════════════════════════════════════════
-     Skeleton
-  ════════════════════════════════════════ */
-  function renderSkeleton() {
-    const widths = [[60,120],[80,100],[40,60],[60,80],[90,110],[50,70]];
-    const rows = Array.from({length: 5}, (_, i) => `
-      <tr class="skel" aria-hidden="true">
-        ${widths.map(([mn,mx]) => {
-          const w = mn + Math.floor(Math.random() * (mx - mn));
-          return `<td><div class="skel-bar" style="width:${w}px"></div></td>`;
-        }).join('')}
-        <td><div class="skel-bar" style="width:55px"></div></td>
-      </tr>`).join('');
-
-    document.getElementById('tblRegion').innerHTML = `
-      <table>
-        <thead><tr>
-          <th>ID</th><th>Service</th><th>Env</th><th>Version</th>
-          <th>Requester</th><th>Status</th><th>When</th>
-        </tr></thead>
-        <tbody>${rows}</tbody>
-      </table>`;
-  }
-
-  /* ════════════════════════════════════════
-     Cancel eligibility
-  ════════════════════════════════════════ */
-  const CANCELLABLE_STATUSES = new Set([
-    'SUBMITTED','VALIDATING','PENDING_MANUAL_APPROVAL','PENDING_APPROVAL','APPROVED'
-  ]);
-
-  function canCancel(record) {
-    if (!_session) return false;
-    const s = (record.status || '').toUpperCase();
-    if (!CANCELLABLE_STATUSES.has(s)) return false;
-    return record.requester === _session.username || _session.role === 'admin';
-  }
-
-  async function cancelRequest(id) {
-    if (!confirm('Cancel this deployment request?')) return;
-    try {
-      const res = await fetchWithTimeout(`${API}/v1/requests/${encodeURIComponent(id)}/cancel`, {
-        method: 'POST',
-        headers: apiHeaders(),
-        body: JSON.stringify({ comment: '' }),
-      }, 8000);
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}));
-        alert(`Cancel failed: ${d.detail || `HTTP ${res.status}`}`);
-        return;
-      }
-      await loadRequests();
-    } catch (err) {
-      alert(`Cancel error: ${err.message}`);
-    }
-  }
-
-  /* ════════════════════════════════════════
-     Status history / timeline
-  ════════════════════════════════════════ */
-  async function loadTimeline(requestId, containerEl) {
-    containerEl.innerHTML = `<span style="color:var(--text-dim);font-size:.75rem">Loading timeline…</span>`;
-    try {
-      const res = await fetchWithTimeout(
-        `${API}/v1/requests/${encodeURIComponent(requestId)}/history`,
-        { headers: apiHeaders() },
-        6000
-      );
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const history = await res.json();
-      if (!Array.isArray(history) || history.length === 0) {
-        containerEl.innerHTML = `<span style="color:var(--text-dim);font-size:.75rem">No history available.</span>`;
-        return;
-      }
-      const items = history.map(h => {
-        const fromStatus = escHtml(h.from_status || '—');
-        const toStatus   = escHtml(h.to_status   || '—');
-        const actor      = escHtml(h.actor || h.changed_by || 'system');
-        const when       = h.created_at ? ago(h.created_at) : '';
-        return `<li class="tl-item">
-          <span class="tl-dot" aria-hidden="true"></span>
-          <span class="tl-text">
-            <strong>${fromStatus}</strong> → <strong>${toStatus}</strong>
-            <span class="tl-meta">(${actor}${when ? ', ' + when : ''})</span>
-          </span>
-        </li>`;
-      }).join('');
-      containerEl.innerHTML = `<ul class="tl-list">${items}</ul>`;
-    } catch (err) {
-      containerEl.innerHTML = `<span style="color:var(--text-dim);font-size:.75rem">Could not load timeline: ${escHtml(err.message)}</span>`;
-    }
-  }
-
-  /* ════════════════════════════════════════
-     Table render
-  ════════════════════════════════════════ */
-  function renderTable() {
-    const region  = document.getElementById('tblRegion');
-    const pagBar  = document.getElementById('pagBar');
-
-    if (filtered.length === 0) {
-      pagBar.style.display = 'none';
-      const isSearch = searchQuery.length > 0 || activeFilter !== 'all';
-      region.innerHTML = `
-        <div class="empty" role="status">
-          <div class="empty-icon" aria-hidden="true">${isSearch ? '⊘' : '○'}</div>
-          <div class="empty-title">${isSearch ? 'No matching requests' : 'No requests yet'}</div>
-          <div class="empty-sub">${isSearch
-            ? 'Try a different search term or clear the filter.'
-            : 'Submit a deployment request using the form to get started.'}</div>
-        </div>`;
+/* ══════════════════════════════════
+   Admin — Freeze Windows
+══════════════════════════════════ */
+async function loadFreezeWindows() {
+  const region = document.getElementById('freezeTblRegion');
+  try {
+    const res = await fetchWithTimeout(`${API}/v1/admin/freeze-windows`, { headers: apiHeaders() }, 6000);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const windows = await res.json();
+    document.getElementById('freezeCount').textContent = Array.isArray(windows) ? windows.length : 0;
+    document.getElementById('freezeBlocked').textContent = '—';
+    if (!Array.isArray(windows) || !windows.length) {
+      region.innerHTML = `<p style="color:var(--text-dim);font-size:.8125rem;padding:.5rem 0">No freeze windows configured.</p>`;
       return;
     }
-
-    const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
-    currentPage = Math.min(currentPage, totalPages);
-    const start = (currentPage - 1) * PAGE_SIZE;
-    const page  = filtered.slice(start, start + PAGE_SIZE);
-
-    const sortHdr = (col, label) => `
-      <button class="sort-btn ${sortCol === col ? sortDir : ''}"
-              data-col="${col}"
-              onclick="setSort('${col}')"
-              aria-sort="${sortCol === col ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}">
-        ${label}<span class="sort-ic" aria-hidden="true"></span>
-      </button>`;
-
-    const rows = page.map((r, i) => {
-      const uid  = `dr-${start + i}`;
-      const full = escHtml(new Date(r.created_at).toLocaleString());
-      const cancelBtn = canCancel(r)
-        ? `<button class="btn-cancel" onclick="cancelRequest('${escHtml(r.request_id)}')">Cancel Request</button>`
-        : '';
-      return `
-        <tr role="button" tabindex="0"
-            aria-expanded="false" aria-controls="${uid}"
-            onclick="toggleDetail(this,'${uid}','${escHtml(r.request_id)}')"
-            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleDetail(this,'${uid}','${escHtml(r.request_id)}');}">
-          <td class="mono">${escHtml(r.request_id.slice(0,8))}…</td>
-          <td class="svc">${escHtml(r.service_name)}</td>
-          <td>${envChip(r.environment)}</td>
-          <td class="dim">${escHtml(r.version)}</td>
-          <td class="dim">${escHtml(r.requester)}</td>
-          <td>${statusBadge(r.status)}${r.is_emergency ? '&nbsp;<span class="badge b-emergency" title="SAP Emergency Change">⚡ Emergency</span>' : ''}</td>
-          <td class="dim" title="${full}">${ago(r.created_at)}</td>
-        </tr>
-        <tr class="detail-row" id="${uid}" aria-hidden="true">
-          <td colspan="7">
-            <div class="detail-inner">
-              <div class="detail-grid">
-                <div class="dkv">
-                  <span class="dk">Full Request ID</span>
-                  <span class="dv mono">${escHtml(r.request_id)}</span>
-                </div>
-                <div class="dkv">
-                  <span class="dk">Environment</span>
-                  <span class="dv">${envChip(r.environment)}</span>
-                </div>
-                <div class="dkv">
-                  <span class="dk">Status</span>
-                  <span class="dv">${statusBadge(r.status)} <span style="color:var(--text-dim);font-size:.75rem;margin-left:.25rem">${escHtml(r.status)}</span></span>
-                </div>
-                <div class="dkv">
-                  <span class="dk">Submitted</span>
-                  <span class="dv">${full}</span>
-                </div>
-                <div class="dkv">
-                  <span class="dk">Notes</span>
-                  <span class="dv">${r.notes ? escHtml(r.notes) : '<span style="color:var(--text-dim)">—</span>'}</span>
-                </div>
-                <div class="dkv">
-                  <span class="dk">Emergency</span>
-                  <span class="dv">${r.is_emergency ? '<span class="badge b-emergency">⚡ Emergency Change</span>' : '<span style="color:var(--text-dim)">No</span>'}</span>
-                </div>
-              </div>
-              ${cancelBtn ? `<div class="detail-actions">${cancelBtn}</div>` : ''}
-              <div class="timeline">
-                <div class="timeline-title">Timeline</div>
-                <div class="tl-content" id="tl-${uid}">
-                  <span style="color:var(--text-dim);font-size:.75rem">Expand to load…</span>
-                </div>
-              </div>
-            </div>
-          </td>
-        </tr>`;
-    }).join('');
-
-    region.innerHTML = `
-      <table role="grid">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>${sortHdr('service_name','Service')}</th>
-            <th>${sortHdr('environment','Env')}</th>
-            <th>${sortHdr('version','Version')}</th>
-            <th>${sortHdr('requester','Requester')}</th>
-            <th>${sortHdr('status','Status')}</th>
-            <th>${sortHdr('created_at','When')}</th>
-          </tr>
-        </thead>
-        <tbody>${rows}</tbody>
-      </table>`;
-
-    renderPagination(totalPages);
+    const rows = windows.map(w => `<tr>
+      <td class="dim">${escHtml(String(w.start_hour))}</td>
+      <td class="dim">${escHtml(String(w.end_hour))}</td>
+      <td>${escHtml(w.description||'—')}</td>
+      <td><button class="btn-sm danger" onclick="deleteFreezeWindow('${escHtml(String(w.id))}')">Delete</button></td>
+    </tr>`).join('');
+    region.innerHTML = `<table style="min-width:0"><thead><tr><th>Start Hour</th><th>End Hour</th><th>Description</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+  } catch (err) {
+    region.innerHTML = `<p style="color:var(--red);font-size:.8125rem">${escHtml(err.message)}</p>`;
   }
+}
 
-  function toggleDetail(row, detailId, requestId) {
-    const detail   = document.getElementById(detailId);
-    const expanded = row.getAttribute('aria-expanded') === 'true';
-    row.setAttribute('aria-expanded', String(!expanded));
-    row.classList.toggle('expanded', !expanded);
-    detail.classList.toggle('open', !expanded);
-    detail.setAttribute('aria-hidden', String(expanded));
+async function addFreezeWindow(e) {
+  e.preventDefault();
+  const payload = { start_hour: parseInt(document.getElementById('fwStartHour').value,10), end_hour: parseInt(document.getElementById('fwEndHour').value,10), description: document.getElementById('fwDesc').value.trim() };
+  try {
+    const res = await fetchWithTimeout(`${API}/v1/admin/freeze-windows`, { method:'POST', headers:apiHeaders(), body:JSON.stringify(payload) }, 8000);
+    if (!res.ok) { const d = await res.json().catch(()=>({})); alert(`Failed: ${d.detail||`HTTP ${res.status}`}`); return; }
+    e.target.reset(); await loadFreezeWindows();
+  } catch (err) { alert(`Error: ${err.message}`); }
+}
 
-    /* Load timeline when opening */
-    if (!expanded && requestId) {
-      const tlContainer = document.getElementById(`tl-${detailId}`);
-      if (tlContainer) loadTimeline(requestId, tlContainer);
+async function deleteFreezeWindow(id) {
+  if (!confirm('Delete this freeze window?')) return;
+  try {
+    const res = await fetchWithTimeout(`${API}/v1/admin/freeze-windows/${encodeURIComponent(id)}`, { method:'DELETE', headers:apiHeaders() }, 6000);
+    if (!res.ok) { const d = await res.json().catch(()=>({})); alert(`Delete failed: ${d.detail||`HTTP ${res.status}`}`); return; }
+    await loadFreezeWindows();
+  } catch (err) { alert(`Error: ${err.message}`); }
+}
+
+/* ══════════════════════════════════
+   Admin — Service Locks
+══════════════════════════════════ */
+async function loadServiceLocks() {
+  const region = document.getElementById('locksTblRegion');
+  try {
+    const res = await fetchWithTimeout(`${API}/v1/admin/locks`, { headers: apiHeaders() }, 6000);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const locks = await res.json();
+    document.getElementById('lockCount').textContent    = Array.isArray(locks) ? locks.length : 0;
+    document.getElementById('lockServices').textContent = Array.isArray(locks) ? new Set(locks.map(l=>l.service_name)).size : 0;
+    if (!Array.isArray(locks) || !locks.length) {
+      region.innerHTML = `<p style="color:var(--text-dim);font-size:.8125rem;padding:.5rem 0">No service locks active.</p>`;
+      return;
     }
+    const rows = locks.map(l => `<tr>
+      <td class="svc">${escHtml(l.service_name)}</td>
+      <td>${escHtml(l.reason||'—')}</td>
+      <td class="dim">${escHtml(l.locked_by||'—')}</td>
+      <td class="dim">${l.locked_at ? ago(l.locked_at) : '—'}</td>
+      <td><button class="btn-sm danger" onclick="unlockService('${escHtml(l.service_name)}')">Unlock</button></td>
+    </tr>`).join('');
+    region.innerHTML = `<table style="min-width:0"><thead><tr><th>Service</th><th>Reason</th><th>Locked By</th><th>Locked At</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+  } catch (err) {
+    region.innerHTML = `<p style="color:var(--red);font-size:.8125rem">${escHtml(err.message)}</p>`;
   }
+}
 
-  /* ════════════════════════════════════════
-     Pagination
-  ════════════════════════════════════════ */
-  function renderPagination(totalPages) {
-    const pagBar  = document.getElementById('pagBar');
-    const pagInfo = document.getElementById('pagInfo');
-    const pagBtns = document.getElementById('pagBtns');
-    const start   = (currentPage - 1) * PAGE_SIZE + 1;
-    const end     = Math.min(currentPage * PAGE_SIZE, filtered.length);
+async function addServiceLock(e) {
+  e.preventDefault();
+  const payload = { service_name: document.getElementById('lockSvc').value.trim(), reason: document.getElementById('lockReason').value.trim() };
+  try {
+    const res = await fetchWithTimeout(`${API}/v1/admin/locks`, { method:'POST', headers:apiHeaders(), body:JSON.stringify(payload) }, 8000);
+    if (!res.ok) { const d = await res.json().catch(()=>({})); alert(`Failed: ${d.detail||`HTTP ${res.status}`}`); return; }
+    e.target.reset(); await loadServiceLocks();
+  } catch (err) { alert(`Error: ${err.message}`); }
+}
 
-    if (totalPages <= 1) { pagBar.style.display = 'none'; return; }
+async function unlockService(name) {
+  if (!confirm(`Unlock ${name}?`)) return;
+  try {
+    const res = await fetchWithTimeout(`${API}/v1/admin/locks/${encodeURIComponent(name)}`, { method:'DELETE', headers:apiHeaders() }, 6000);
+    if (!res.ok) { const d = await res.json().catch(()=>({})); alert(`Unlock failed: ${d.detail||`HTTP ${res.status}`}`); return; }
+    await loadServiceLocks();
+  } catch (err) { alert(`Error: ${err.message}`); }
+}
 
-    pagBar.style.display = 'flex';
-    pagInfo.textContent  = `${start}–${end} of ${filtered.length}`;
-
-    const pages = [];
-    if (currentPage > 1)           pages.push({ label: '‹', page: currentPage - 1, prev: true });
-    const lo = Math.max(1, currentPage - 2);
-    const hi = Math.min(totalPages, lo + 4);
-    for (let p = lo; p <= hi; p++) pages.push({ label: String(p), page: p });
-    if (currentPage < totalPages)  pages.push({ label: '›', page: currentPage + 1, next: true });
-
-    pagBtns.innerHTML = pages.map(({ label, page, prev, next }) => `
-      <button
-        class="pg-btn ${page === currentPage && !prev && !next ? 'active' : ''}"
-        onclick="goPage(${page})"
-        aria-label="${prev ? 'Previous page' : next ? 'Next page' : `Page ${page}`}"
-        ${page === currentPage && !prev && !next ? 'aria-current="page"' : ''}
-        role="listitem"
-      >${label}</button>`).join('');
-  }
-
-  function goPage(p) {
-    currentPage = p;
-    renderTable();
-    document.getElementById('tblRegion').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }
-
-  /* ════════════════════════════════════════
-     Load data
-  ════════════════════════════════════════ */
-  async function loadRequests() {
-    const spin = document.getElementById('spinIcon');
-    spin.classList.add('spinning');
-
-    try {
-      const res = await fetchWithTimeout(`${API}/v1/requests`, {
-        headers: apiHeaders(),
-      }, 6000);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      allRequests = await res.json();
-
-      setApiStatus('ok');
-      updatePipeline(allRequests);
-      applyFilters();
-      document.getElementById('lastUp').textContent =
-        `Updated ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
-      isFirstLoad = false;
-
-    } catch (err) {
-      setApiStatus('err');
-      if (isFirstLoad) {
-        document.getElementById('tblRegion').innerHTML = `
-          <div class="empty" role="alert">
-            <div class="empty-icon" aria-hidden="true">✕</div>
-            <div class="empty-title">Cannot connect to API</div>
-            <div class="empty-sub">Request Service is unreachable. Check that Docker Compose is running.<br>
-              <span style="font-size:.6875rem;color:var(--text-dim);margin-top:.25rem;display:block">${escHtml(err.message)}</span>
-            </div>
-          </div>`;
-        document.getElementById('pagBar').style.display = 'none';
-      }
-    } finally {
-      spin.classList.remove('spinning');
-    }
-  }
-
-  function setApiStatus(state) {
-    const pill = document.getElementById('apiPill');
-    const txt  = document.getElementById('apiPillText');
-    pill.className = 'status-pill';
-    if (state === 'ok')         { pill.classList.add('pill-ok');   txt.textContent = 'API connected'; }
-    if (state === 'err')        { pill.classList.add('pill-err');  txt.textContent = 'API offline'; }
-    if (state === 'connecting') { pill.classList.add('pill-warn'); txt.textContent = 'Connecting…'; }
-  }
-
-  /* ════════════════════════════════════════
-     Approver panel
-  ════════════════════════════════════════ */
-  async function loadApproverPanel() {
-    const region = document.getElementById('approverTblRegion');
-    const spin   = document.getElementById('approverSpinIcon');
-    spin.classList.add('spinning');
-
-    try {
-      const res = await fetchWithTimeout(`${API}/v1/requests`, {
-        headers: apiHeaders(),
-      }, 6000);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const all = await res.json();
-      const pending = all.filter(r => (r.status || '').toUpperCase() === 'PENDING_MANUAL_APPROVAL');
-
-      if (pending.length === 0) {
-        region.innerHTML = `
-          <div class="empty" role="status">
-            <div class="empty-icon" aria-hidden="true">✓</div>
-            <div class="empty-title">No requests pending manual approval</div>
-            <div class="empty-sub">All caught up — nothing awaiting your review.</div>
-          </div>`;
-        return;
-      }
-
-      const rows = pending.map(r => {
-        const full = escHtml(new Date(r.created_at).toLocaleString());
-        return `<tr>
-          <td class="svc">${escHtml(r.service_name)}</td>
-          <td>${envChip(r.environment)}</td>
-          <td class="dim">${escHtml(r.version)}</td>
-          <td class="dim">${escHtml(r.requester)}</td>
-          <td class="dim" title="${full}">${ago(r.created_at)}</td>
-          <td style="white-space:nowrap">
-            <button class="btn-approve" onclick="approveRequest('${escHtml(r.request_id)}')">Approve</button>
-            <button class="btn-reject"  onclick="rejectRequest('${escHtml(r.request_id)}')">Reject</button>
-          </td>
-        </tr>`;
-      }).join('');
-
-      region.innerHTML = `
-        <table>
-          <thead><tr>
-            <th>Service</th><th>Env</th><th>Version</th><th>Requester</th><th>Submitted</th><th>Actions</th>
-          </tr></thead>
-          <tbody>${rows}</tbody>
-        </table>`;
-    } catch (err) {
-      region.innerHTML = `
-        <div class="empty" role="alert">
-          <div class="empty-icon" aria-hidden="true">✕</div>
-          <div class="empty-title">Could not load pending requests</div>
-          <div class="empty-sub">${escHtml(err.message)}</div>
-        </div>`;
-    } finally {
-      spin.classList.remove('spinning');
-    }
-  }
-
-  async function approveRequest(id) {
-    const comment = window.prompt('Approval comment (optional):') ?? '';
-    if (comment === null) return; /* user cancelled prompt */
-    try {
-      const res = await fetchWithTimeout(`${API}/v1/requests/${encodeURIComponent(id)}/approve`, {
-        method: 'POST',
-        headers: apiHeaders(),
-        body: JSON.stringify({ comment }),
-      }, 8000);
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}));
-        alert(`Approve failed: ${d.detail || `HTTP ${res.status}`}`);
-        return;
-      }
-      await loadApproverPanel();
-      await loadRequests();
-    } catch (err) {
-      alert(`Approve error: ${err.message}`);
-    }
-  }
-
-  async function rejectRequest(id) {
-    const comment = window.prompt('Rejection reason (required):');
-    if (comment === null) return;
-    if (!comment.trim()) { alert('A rejection reason is required.'); return; }
-    try {
-      const res = await fetchWithTimeout(`${API}/v1/requests/${encodeURIComponent(id)}/reject`, {
-        method: 'POST',
-        headers: apiHeaders(),
-        body: JSON.stringify({ comment }),
-      }, 8000);
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}));
-        alert(`Reject failed: ${d.detail || `HTTP ${res.status}`}`);
-        return;
-      }
-      await loadApproverPanel();
-      await loadRequests();
-    } catch (err) {
-      alert(`Reject error: ${err.message}`);
-    }
-  }
-
-  /* ════════════════════════════════════════
-     Admin panel
-  ════════════════════════════════════════ */
-  async function loadAdminPanel() {
-    await Promise.all([loadFreezeWindows(), loadServiceLocks()]);
-  }
-
-  /* — Freeze windows — */
-  async function loadFreezeWindows() {
-    const region = document.getElementById('freezeTblRegion');
-    try {
-      const res = await fetchWithTimeout(`${API}/v1/admin/freeze-windows`, {
-        headers: apiHeaders(),
-      }, 6000);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const windows = await res.json();
-
-      if (!Array.isArray(windows) || windows.length === 0) {
-        region.innerHTML = `<p style="color:var(--text-dim);font-size:.8125rem;padding:.5rem 0">No freeze windows configured.</p>`;
-        return;
-      }
-      const rows = windows.map(w => `<tr>
-        <td class="dim">${escHtml(String(w.start_hour))}</td>
-        <td class="dim">${escHtml(String(w.end_hour))}</td>
-        <td>${escHtml(w.description || '—')}</td>
-        <td><button class="btn-sm danger" onclick="deleteFreezeWindow('${escHtml(String(w.id))}')">Delete</button></td>
-      </tr>`).join('');
-      region.innerHTML = `
-        <table style="min-width:0">
-          <thead><tr><th>Start Hour</th><th>End Hour</th><th>Description</th><th></th></tr></thead>
-          <tbody>${rows}</tbody>
-        </table>`;
-    } catch (err) {
-      region.innerHTML = `<p style="color:var(--red);font-size:.8125rem;padding:.5rem 0">Error: ${escHtml(err.message)}</p>`;
-    }
-  }
-
-  async function addFreezeWindow(e) {
-    e.preventDefault();
-    const payload = {
-      start_hour:  parseInt(document.getElementById('fwStartHour').value, 10),
-      end_hour:    parseInt(document.getElementById('fwEndHour').value, 10),
-      description: document.getElementById('fwDesc').value.trim(),
+/* ══════════════════════════════════
+   SSE
+══════════════════════════════════ */
+(function initSSE() {
+  try {
+    const es = new EventSource(`${API}/v1/events`);
+    es.onmessage = e => {
+      try {
+        const rec = JSON.parse(e.data);
+        const idx = allRequests.findIndex(r => r.request_id === rec.request_id);
+        if (idx >= 0) allRequests[idx] = rec; else allRequests.unshift(rec);
+        updateStats(allRequests);
+        applyFilters();
+        if (activeNav === 'history') applyFilters2();
+        if (activeNav === 'pending') loadApproverView();
+        setApiStatus('ok');
+      } catch (_) {}
     };
-    try {
-      const res = await fetchWithTimeout(`${API}/v1/admin/freeze-windows`, {
-        method: 'POST',
-        headers: apiHeaders(),
-        body: JSON.stringify(payload),
-      }, 8000);
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}));
-        alert(`Failed: ${d.detail || `HTTP ${res.status}`}`);
-        return;
-      }
-      e.target.reset();
-      await loadFreezeWindows();
-    } catch (err) {
-      alert(`Error: ${err.message}`);
-    }
-  }
+    es.addEventListener('open', () => setApiStatus('ok'));
+    es.onerror = () => setApiStatus('err');
+  } catch (_) {}
+})();
 
-  async function deleteFreezeWindow(id) {
-    if (!confirm('Delete this freeze window?')) return;
-    try {
-      const res = await fetchWithTimeout(`${API}/v1/admin/freeze-windows/${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-        headers: apiHeaders(),
-      }, 6000);
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}));
-        alert(`Delete failed: ${d.detail || `HTTP ${res.status}`}`);
-        return;
-      }
-      await loadFreezeWindows();
-    } catch (err) {
-      alert(`Error: ${err.message}`);
-    }
-  }
-
-  /* — Service locks — */
-  async function loadServiceLocks() {
-    const region = document.getElementById('locksTblRegion');
-    try {
-      const res = await fetchWithTimeout(`${API}/v1/admin/locks`, {
-        headers: apiHeaders(),
-      }, 6000);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const locks = await res.json();
-
-      if (!Array.isArray(locks) || locks.length === 0) {
-        region.innerHTML = `<p style="color:var(--text-dim);font-size:.8125rem;padding:.5rem 0">No service locks active.</p>`;
-        return;
-      }
-      const rows = locks.map(l => `<tr>
-        <td class="svc">${escHtml(l.service_name)}</td>
-        <td>${escHtml(l.reason || '—')}</td>
-        <td class="dim">${escHtml(l.locked_by || '—')}</td>
-        <td class="dim">${l.locked_at ? ago(l.locked_at) : '—'}</td>
-        <td><button class="btn-sm danger" onclick="unlockService('${escHtml(l.service_name)}')">Unlock</button></td>
-      </tr>`).join('');
-      region.innerHTML = `
-        <table style="min-width:0">
-          <thead><tr><th>Service</th><th>Reason</th><th>Locked By</th><th>Locked At</th><th></th></tr></thead>
-          <tbody>${rows}</tbody>
-        </table>`;
-    } catch (err) {
-      region.innerHTML = `<p style="color:var(--red);font-size:.8125rem;padding:.5rem 0">Error: ${escHtml(err.message)}</p>`;
-    }
-  }
-
-  async function addServiceLock(e) {
-    e.preventDefault();
-    const payload = {
-      service_name: document.getElementById('lockSvc').value.trim(),
-      reason:       document.getElementById('lockReason').value.trim(),
-    };
-    try {
-      const res = await fetchWithTimeout(`${API}/v1/admin/locks`, {
-        method: 'POST',
-        headers: apiHeaders(),
-        body: JSON.stringify(payload),
-      }, 8000);
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}));
-        alert(`Failed: ${d.detail || `HTTP ${res.status}`}`);
-        return;
-      }
-      e.target.reset();
-      await loadServiceLocks();
-    } catch (err) {
-      alert(`Error: ${err.message}`);
-    }
-  }
-
-  async function unlockService(serviceName) {
-    if (!confirm(`Unlock ${serviceName}?`)) return;
-    try {
-      const res = await fetchWithTimeout(`${API}/v1/admin/locks/${encodeURIComponent(serviceName)}`, {
-        method: 'DELETE',
-        headers: apiHeaders(),
-      }, 6000);
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}));
-        alert(`Unlock failed: ${d.detail || `HTTP ${res.status}`}`);
-        return;
-      }
-      await loadServiceLocks();
-    } catch (err) {
-      alert(`Error: ${err.message}`);
-    }
-  }
-
-  /* ════════════════════════════════════════
-     SSE — real-time updates
-  ════════════════════════════════════════ */
-  (function initSSE() {
-    try {
-      const evtSource = new EventSource(`${API}/v1/events`);
-
-      evtSource.onmessage = (e) => {
-        try {
-          const rec = JSON.parse(e.data);
-          const idx = allRequests.findIndex(r => r.request_id === rec.request_id);
-          if (idx >= 0) allRequests[idx] = rec;
-          else allRequests.unshift(rec);
-          updatePipeline(allRequests);
-          applyFilters();
-          if (activeTab === 'pending') loadApproverPanel();
-          setApiStatus('ok');
-        } catch (_) { /* ignore parse errors */ }
-      };
-
-      evtSource.addEventListener('open', () => setApiStatus('ok'));
-
-      evtSource.onerror = () => setApiStatus('err');
-    } catch (_) {
-      /* SSE not supported or blocked — fall back to polling */
-    }
-  })();
-
-  /* ════════════════════════════════════════
-     Boot
-  ════════════════════════════════════════ */
-  renderSkeleton();
-  loadRequests();
+/* ══════════════════════════════════
+   Boot
+══════════════════════════════════ */
+renderSkeleton();
+loadRequests();
 </script>
 </body>
 </html>
