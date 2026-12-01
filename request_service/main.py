@@ -260,6 +260,9 @@ def publish_to_queue(queue: str, message: dict):
     params = pika.URLParameters(RABBITMQ_URL)
     conn   = pika.BlockingConnection(params)
     ch     = conn.channel()
+    ch.exchange_declare(exchange="deploypulse.dlx", exchange_type="direct", durable=True)
+    ch.queue_declare(queue=f"{queue}.dlq", durable=True)
+    ch.queue_bind(queue=f"{queue}.dlq", exchange="deploypulse.dlx", routing_key=f"{queue}.dlq")
     ch.queue_declare(
         queue=queue,
         durable=True,
@@ -307,6 +310,56 @@ app.add_middleware(
     allow_headers=["Content-Type", "X-DP-User", "X-DP-Role", "X-Correlation-ID"],
 )
 
+def _approval_event_consumer():
+    """Consume deployment.approved / deployment.pending_manual_approval events
+    from the topic exchange and update request status in SQLite."""
+    import time as _time
+    while True:
+        try:
+            params = pika.URLParameters(RABBITMQ_URL)
+            conn   = pika.BlockingConnection(params)
+            ch     = conn.channel()
+            ch.exchange_declare(exchange="deploypulse.events", exchange_type="topic", durable=True)
+            result = ch.queue_declare(queue="", exclusive=True)
+            q_name = result.method.queue
+            ch.queue_bind(exchange="deploypulse.events", queue=q_name, routing_key="deployment.approved")
+            ch.queue_bind(exchange="deploypulse.events", queue=q_name, routing_key="deployment.pending_manual_approval")
+
+            def on_msg(ch2, method, props, body):
+                try:
+                    data       = json.loads(body)
+                    request_id = data.get("request_id")
+                    decision   = data.get("decision")
+                    if not request_id or not decision:
+                        ch2.basic_ack(delivery_tag=method.delivery_tag)
+                        return
+                    rec = load_request(request_id)
+                    if not rec:
+                        ch2.basic_ack(delivery_tag=method.delivery_tag)
+                        return
+                    cur = rec["status"].upper()
+                    if cur == "PENDING_APPROVAL":
+                        new_status = decision  # APPROVED or PENDING_MANUAL_APPROVAL
+                        try:
+                            updated, hist = transition(rec, new_status, actor="approval_service",
+                                                       comment=data.get("reason",""))
+                            upsert_request(updated, history_entry=hist)
+                            broadcast_sse(updated)
+                            log.info("action=status_synced request_id=%s new_status=%s", request_id, new_status)
+                        except ValueError:
+                            pass
+                    ch2.basic_ack(delivery_tag=method.delivery_tag)
+                except Exception as e:
+                    log.error("action=approval_consumer_error error=%s", e)
+                    ch2.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
+
+            ch.basic_consume(queue=q_name, on_message_callback=on_msg)
+            log.info("action=approval_consumer_started")
+            ch.start_consuming()
+        except Exception as e:
+            log.error("action=approval_consumer_reconnect error=%s", e)
+            _time.sleep(5)
+
 @app.on_event("startup")
 def startup():
     global _event_loop
@@ -314,6 +367,7 @@ def startup():
     init_db()
     _load_initial_governance()
     threading.Thread(target=_deployment_worker, daemon=True).start()
+    threading.Thread(target=_approval_event_consumer, daemon=True).start()
     log.info("action=startup db_path=%s", DB_PATH)
 
 # ── Pydantic models ─────────────────────────────────────────────────────────
