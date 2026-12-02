@@ -294,7 +294,7 @@
             </div>
             <div style="display:flex;align-items:center;gap:.5rem">
               <span class="role-chip role-admin">Admin</span>
-              <button class="btn-signin" onclick="autofill('admin','admin123')" type="button">Sign in</button>
+              <button class="btn-signin" onclick="autofill('admin')" type="button">Select</button>
             </div>
           </div>
           <div class="demo-user">
@@ -306,7 +306,7 @@
             </div>
             <div style="display:flex;align-items:center;gap:.5rem">
               <span class="role-chip role-approver">Approver</span>
-              <button class="btn-signin" onclick="autofill('approver','approver2024')" type="button">Sign in</button>
+              <button class="btn-signin" onclick="autofill('approver')" type="button">Select</button>
             </div>
           </div>
           <div class="demo-user">
@@ -318,7 +318,7 @@
             </div>
             <div style="display:flex;align-items:center;gap:.5rem">
               <span class="role-chip role-dev">Developer</span>
-              <button class="btn-signin" onclick="autofill('developer','dev2024')" type="button">Sign in</button>
+              <button class="btn-signin" onclick="autofill('developer')" type="button">Select</button>
             </div>
           </div>
         </div>
@@ -330,15 +330,9 @@
 <footer>DeployPulse · Deployment Governance Platform · v2.0.0</footer>
 
 <script>
-  const USERS = {
-    admin:     { password: 'admin123',    role: 'admin',    name: 'Admin User' },
-    approver:  { password: 'approver2024',role: 'approver', name: 'Approver' },
-    developer: { password: 'dev2024',     role: 'developer',name: 'Developer' },
-  };
-
+  const API = 'http://localhost:8001';
   const SESSION_KEY = 'deploypulse_session';
   const TTL_7D = 7 * 24 * 60 * 60 * 1000;
-  const TTL_1H = 60 * 60 * 1000;
 
   (function checkExistingSession() {
     const raw = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
@@ -347,11 +341,11 @@
     catch {}
   })();
 
-  function autofill(user, pwd) {
+  function autofill(user) {
     document.getElementById('username').value = user;
-    document.getElementById('password').value = pwd;
+    document.getElementById('password').value = '';
     clearErrors();
-    document.getElementById('loginBtn').focus();
+    document.getElementById('password').focus();
   }
 
   function togglePwd() {
@@ -389,7 +383,7 @@
     setTimeout(() => { card.style.transform = ''; }, shake.length * 70);
   }
 
-  function handleLogin(e) {
+  async function handleLogin(e) {
     e.preventDefault();
     const usernameEl = document.getElementById('username');
     const passwordEl = document.getElementById('password');
@@ -402,24 +396,47 @@
     if (!password) { passwordEl.setAttribute('aria-invalid','true'); document.getElementById('pwdErr').classList.add('visible'); hasErr = true; }
     if (hasErr) { (!username ? usernameEl : passwordEl).focus(); return; }
 
-    const user = USERS[username.toLowerCase()];
-    if (!user || user.password !== password) {
-      usernameEl.setAttribute('aria-invalid','true');
-      passwordEl.setAttribute('aria-invalid','true');
-      showLoginError('Invalid username or password. Use the demo accounts below.');
-      passwordEl.value = '';
-      usernameEl.focus();
-      return;
-    }
-
-    const session = { username: username.toLowerCase(), name: user.name, role: user.role, expires: Date.now() + (remember ? TTL_7D : TTL_1H) };
-    (remember ? localStorage : sessionStorage).setItem(SESSION_KEY, JSON.stringify(session));
-
     const btn = document.getElementById('loginBtn');
-    btn.textContent = '✓ Signing in…';
+    btn.textContent = 'Signing in…';
     btn.disabled = true;
-    btn.style.background = '#1a7f37';
-    setTimeout(() => window.location.replace('index.html'), 500);
+
+    try {
+      const res = await fetch(`${API}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        usernameEl.setAttribute('aria-invalid','true');
+        passwordEl.setAttribute('aria-invalid','true');
+        showLoginError(err.detail || 'Invalid username or password.');
+        passwordEl.value = '';
+        usernameEl.focus();
+        btn.textContent = 'Sign in';
+        btn.disabled = false;
+        return;
+      }
+
+      const user = await res.json();
+      const session = {
+        username: user.username,
+        name:     user.name,
+        role:     user.role,
+        expires:  remember ? Date.now() + TTL_7D : user.expires,
+      };
+      (remember ? localStorage : sessionStorage).setItem(SESSION_KEY, JSON.stringify(session));
+
+      btn.textContent = '✓ Signed in…';
+      btn.style.background = '#1a7f37';
+      setTimeout(() => window.location.replace('index.html'), 500);
+
+    } catch (err) {
+      showLoginError('Cannot reach the server. Is DeployPulse running?');
+      btn.textContent = 'Sign in';
+      btn.disabled = false;
+    }
   }
 </script>
 </body>

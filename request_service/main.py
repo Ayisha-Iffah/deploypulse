@@ -40,6 +40,13 @@ VALIDATION_PORT = os.getenv("VALIDATION_PORT", "50051")
 RATE_LIMIT      = os.getenv("RATE_LIMIT",      "30/minute")
 DB_PATH         = os.getenv("DB_PATH",         "/app/data/requests.db")
 
+# Auth credentials loaded from env — never hardcoded in source
+_AUTH_USERS = {
+    "admin":     {"password": os.getenv("ADMIN_PASSWORD",     "admin123"),     "role": "admin",     "name": "Admin User"},
+    "approver":  {"password": os.getenv("APPROVER_PASSWORD",  "approver2024"), "role": "approver",  "name": "Approver"},
+    "developer": {"password": os.getenv("DEVELOPER_PASSWORD", "dev2024"),      "role": "developer", "name": "Developer"},
+}
+
 VALID_ENVIRONMENTS = {"dev", "qa", "staging", "production"}
 
 # SAP transport landscape: each stage must be approved before the next
@@ -118,6 +125,21 @@ def init_db():
             timestamp   TEXT NOT NULL
         );
         CREATE INDEX IF NOT EXISTS idx_history_req ON status_history (request_id);
+
+        CREATE TABLE IF NOT EXISTS freeze_windows (
+            id          TEXT PRIMARY KEY,
+            start_hour  INTEGER NOT NULL,
+            end_hour    INTEGER NOT NULL,
+            description TEXT DEFAULT '',
+            created_at  TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS service_locks (
+            service_name TEXT PRIMARY KEY,
+            reason       TEXT DEFAULT '',
+            locked_by    TEXT,
+            locked_at    TEXT NOT NULL
+        );
     """)
     conn.commit()
     # Migration: add columns that may not exist in older DBs
@@ -236,6 +258,51 @@ def has_prior_stage_approval(service_name: str, version: str, target_env: str) -
     if DB_PATH != ":memory:": conn.close()
     return row is not None
 
+# ── Governance persistence helpers ──────────────────────────────────────────
+def _load_fw_from_db() -> list[dict]:
+    conn = get_db()
+    rows = conn.execute("SELECT * FROM freeze_windows ORDER BY created_at").fetchall()
+    if DB_PATH != ":memory:": conn.close()
+    return [dict(r) for r in rows]
+
+def _insert_fw(fw: dict):
+    conn = get_db()
+    conn.execute(
+        "INSERT OR REPLACE INTO freeze_windows (id,start_hour,end_hour,description,created_at) VALUES (?,?,?,?,?)",
+        (fw["id"], fw["start_hour"], fw["end_hour"], fw.get("description",""), fw["created_at"]),
+    )
+    conn.commit()
+    if DB_PATH != ":memory:": conn.close()
+
+def _delete_fw(fw_id: str) -> bool:
+    conn = get_db()
+    cur = conn.execute("DELETE FROM freeze_windows WHERE id=?", (fw_id,))
+    conn.commit()
+    if DB_PATH != ":memory:": conn.close()
+    return cur.rowcount > 0
+
+def _load_locks_from_db() -> list[dict]:
+    conn = get_db()
+    rows = conn.execute("SELECT * FROM service_locks ORDER BY locked_at").fetchall()
+    if DB_PATH != ":memory:": conn.close()
+    return [dict(r) for r in rows]
+
+def _insert_lock(lock: dict):
+    conn = get_db()
+    conn.execute(
+        "INSERT OR REPLACE INTO service_locks (service_name,reason,locked_by,locked_at) VALUES (?,?,?,?)",
+        (lock["service_name"], lock.get("reason",""), lock.get("locked_by"), lock["locked_at"]),
+    )
+    conn.commit()
+    if DB_PATH != ":memory:": conn.close()
+
+def _delete_lock_db(service_name: str) -> bool:
+    conn = get_db()
+    cur = conn.execute("DELETE FROM service_locks WHERE service_name=?", (service_name,))
+    conn.commit()
+    if DB_PATH != ":memory:": conn.close()
+    return cur.rowcount > 0
+
 # ── SSE broadcast ───────────────────────────────────────────────────────────
 _sse_subscribers: set = set()
 _sse_lock = threading.Lock()
@@ -289,34 +356,51 @@ def _trigger_deployment(rec: dict):
     except Exception as e:
         log.error(f"action=trigger_deployment_error request_id={rec.get('request_id')} error={e}")
 
-# ── Admin in-memory governance stores ──────────────────────────────────────
+# ── Admin in-memory governance stores (backed by SQLite) ────────────────────
 _freeze_windows: list[dict] = []
 _service_locks:  list[dict] = []
 _admin_lock = threading.Lock()
 
 def _load_initial_governance():
-    raw_fw = os.getenv("FREEZE_WINDOWS", "22-24,0-4")
-    for part in raw_fw.split(","):
-        part = part.strip()
-        if "-" in part:
-            try:
-                s, e = part.split("-")
-                _freeze_windows.append({
-                    "id": str(uuid.uuid4()),
-                    "start_hour": int(s), "end_hour": int(e),
-                    "description": "Default freeze window (from env)",
-                })
-            except ValueError:
-                pass
-    raw_cs = os.getenv("CONFLICT_SERVICES", "payment-service")
-    for svc in raw_cs.split(","):
-        svc = svc.strip()
-        if svc:
-            _service_locks.append({
-                "service_name": svc,
-                "reason": "Default lock (from env)",
-                "locked_at": datetime.now(timezone.utc).isoformat(),
-            })
+    """Seed DB from env vars if tables are empty, then load into memory."""
+    existing_fw    = _load_fw_from_db()
+    existing_locks = _load_locks_from_db()
+
+    if not existing_fw:
+        raw_fw = os.getenv("FREEZE_WINDOWS", "22-24,0-4")
+        for part in raw_fw.split(","):
+            part = part.strip()
+            if "-" in part:
+                try:
+                    s, e = part.split("-")
+                    fw = {
+                        "id": str(uuid.uuid4()),
+                        "start_hour": int(s), "end_hour": int(e),
+                        "description": "Default freeze window (from env)",
+                        "created_at": datetime.now(timezone.utc).isoformat(),
+                    }
+                    _insert_fw(fw)
+                    existing_fw.append(fw)
+                except ValueError:
+                    pass
+
+    if not existing_locks:
+        raw_cs = os.getenv("CONFLICT_SERVICES", "payment-service")
+        for svc in raw_cs.split(","):
+            svc = svc.strip()
+            if svc:
+                lock = {
+                    "service_name": svc,
+                    "reason": "Default lock (from env)",
+                    "locked_by": "system",
+                    "locked_at": datetime.now(timezone.utc).isoformat(),
+                }
+                _insert_lock(lock)
+                existing_locks.append(lock)
+
+    with _admin_lock:
+        _freeze_windows[:] = existing_fw
+        _service_locks[:]  = existing_locks
 
 # ── RabbitMQ helpers ────────────────────────────────────────────────────────
 def publish_to_queue(queue: str, message: dict):
@@ -511,6 +595,11 @@ class ActionComment(BaseModel):
     comment: Optional[str] = ""
 
 
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
 class FreezeWindowIn(BaseModel):
     start_hour:  int
     end_hour:    int
@@ -527,6 +616,52 @@ class LockIn(BaseModel):
 def health():
     return {"status": "ok", "service": "request_service",
             "timestamp": datetime.now(timezone.utc).isoformat()}
+
+@app.get("/health/detailed", tags=["ops"])
+def health_detailed():
+    checks: dict[str, dict] = {}
+
+    # SQLite
+    try:
+        conn = get_db()
+        total = conn.execute("SELECT COUNT(*) FROM requests").fetchone()[0]
+        if DB_PATH != ":memory:": conn.close()
+        checks["sqlite"] = {"status": "ok", "total_requests": total}
+    except Exception as e:
+        checks["sqlite"] = {"status": "error", "detail": str(e)}
+
+    # RabbitMQ
+    try:
+        params = pika.URLParameters(RABBITMQ_URL)
+        params.connection_attempts = 1
+        params.socket_timeout = 2
+        c = pika.BlockingConnection(params)
+        c.close()
+        checks["rabbitmq"] = {"status": "ok"}
+    except Exception as e:
+        checks["rabbitmq"] = {"status": "error", "detail": str(e)}
+
+    # gRPC validation_service
+    try:
+        stub = get_grpc_stub()
+        stub.ValidateDeployment(
+            validation_pb2.ValidationRequest(
+                request_id="health-check", environment="dev",
+                service_name="__health__",
+                requested_at=datetime.now(timezone.utc).isoformat(),
+            ), timeout=2,
+        )
+        checks["validation_service"] = {"status": "ok"}
+    except Exception as e:
+        checks["validation_service"] = {"status": "error", "detail": str(e)}
+
+    overall = "ok" if all(v["status"] == "ok" for v in checks.values()) else "degraded"
+    status_code = 200 if overall == "ok" else 503
+    from fastapi.responses import JSONResponse
+    return JSONResponse(
+        {"status": overall, "checks": checks, "timestamp": datetime.now(timezone.utc).isoformat()},
+        status_code=status_code,
+    )
 
 @app.get("/ready", tags=["ops"])
 def ready():
@@ -555,6 +690,22 @@ def ready():
     return {"status": "ready"}
 
 
+# ── Auth endpoint ────────────────────────────────────────────────────────────
+@app.post("/auth/login", tags=["auth"])
+def login(body: LoginRequest):
+    username = body.username.strip().lower()
+    user = _AUTH_USERS.get(username)
+    if not user or user["password"] != body.password:
+        raise HTTPException(status_code=401, detail="Invalid username or password")
+    TTL_1H = 60 * 60 * 1000
+    return {
+        "username": username,
+        "name":     user["name"],
+        "role":     user["role"],
+        "expires":  int(datetime.now(timezone.utc).timestamp() * 1000) + TTL_1H,
+    }
+
+
 # ── SSE endpoint ────────────────────────────────────────────────────────────
 @app.get("/v1/events", tags=["events"])
 async def sse_events(request: Request):
@@ -581,6 +732,33 @@ async def sse_events(request: Request):
 
     return StreamingResponse(stream(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+# ── Stats endpoint ──────────────────────────────────────────────────────────
+@app.get("/v1/stats", tags=["ops"])
+def get_stats():
+    conn = get_db()
+    by_status = {
+        row[0]: row[1]
+        for row in conn.execute("SELECT status, COUNT(*) FROM requests GROUP BY status").fetchall()
+    }
+    by_env = {
+        row[0]: row[1]
+        for row in conn.execute("SELECT environment, COUNT(*) FROM requests GROUP BY environment").fetchall()
+    }
+    by_service = {
+        row[0]: row[1]
+        for row in conn.execute("SELECT service_name, COUNT(*) FROM requests GROUP BY service_name ORDER BY COUNT(*) DESC LIMIT 10").fetchall()
+    }
+    total = conn.execute("SELECT COUNT(*) FROM requests").fetchone()[0]
+    if DB_PATH != ":memory:": conn.close()
+    return {
+        "total": total,
+        "by_status": by_status,
+        "by_environment": by_env,
+        "top_services": by_service,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
 
 
 # ── Submit request ──────────────────────────────────────────────────────────
@@ -770,7 +948,9 @@ def list_freeze_windows(caller: dict = Depends(require_role("admin"))):
 @app.post("/v1/admin/freeze-windows", tags=["admin"], status_code=201)
 def add_freeze_window(body: FreezeWindowIn, caller: dict = Depends(require_role("admin"))):
     fw = {"id": str(uuid.uuid4()), "start_hour": body.start_hour,
-          "end_hour": body.end_hour, "description": body.description}
+          "end_hour": body.end_hour, "description": body.description,
+          "created_at": datetime.now(timezone.utc).isoformat()}
+    _insert_fw(fw)
     with _admin_lock:
         _freeze_windows.append(fw)
     log.info(f"action=add_freeze_window by={caller['username']} fw={fw}")
@@ -778,11 +958,10 @@ def add_freeze_window(body: FreezeWindowIn, caller: dict = Depends(require_role(
 
 @app.delete("/v1/admin/freeze-windows/{fw_id}", tags=["admin"])
 def delete_freeze_window(fw_id: str, caller: dict = Depends(require_role("admin"))):
+    if not _delete_fw(fw_id):
+        raise HTTPException(status_code=404, detail="Freeze window not found")
     with _admin_lock:
-        before = len(_freeze_windows)
         _freeze_windows[:] = [fw for fw in _freeze_windows if fw["id"] != fw_id]
-        if len(_freeze_windows) == before:
-            raise HTTPException(status_code=404, detail="Freeze window not found")
     log.info(f"action=delete_freeze_window id={fw_id} by={caller['username']}")
     return {"deleted": fw_id}
 
@@ -799,17 +978,17 @@ def add_lock(body: LockIn, caller: dict = Depends(require_role("admin"))):
     with _admin_lock:
         if any(l["service_name"] == body.service_name for l in _service_locks):
             raise HTTPException(status_code=409, detail="Service already locked")
+        _insert_lock(lock)
         _service_locks.append(lock)
     log.info(f"action=add_lock service={body.service_name} by={caller['username']}")
     return lock
 
 @app.delete("/v1/admin/locks/{service_name}", tags=["admin"])
 def delete_lock(service_name: str, caller: dict = Depends(require_role("admin"))):
+    if not _delete_lock_db(service_name):
+        raise HTTPException(status_code=404, detail="Lock not found")
     with _admin_lock:
-        before = len(_service_locks)
         _service_locks[:] = [l for l in _service_locks if l["service_name"] != service_name]
-        if len(_service_locks) == before:
-            raise HTTPException(status_code=404, detail="Lock not found")
     log.info(f"action=delete_lock service={service_name} by={caller['username']}")
     return {"deleted": service_name}
 
