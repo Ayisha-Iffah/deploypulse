@@ -54,11 +54,14 @@ import pytest
 
 
 class FakeRequest:
-    def __init__(self, service_name, environment, request_id="test-id", requested_at="2024-01-01T12:00:00Z"):
-        self.service_name = service_name
-        self.environment  = environment
-        self.request_id   = request_id
-        self.requested_at = requested_at
+    def __init__(self, service_name, environment, request_id="test-id", requested_at="2024-01-01T12:00:00Z",
+                 prior_stage_approved=False, is_emergency=False):
+        self.service_name        = service_name
+        self.environment         = environment
+        self.request_id          = request_id
+        self.requested_at        = requested_at
+        self.prior_stage_approved = prior_stage_approved
+        self.is_emergency        = is_emergency
 
 
 @pytest.fixture
@@ -87,7 +90,7 @@ def test_non_production_ignores_freeze(svc, monkeypatch):
     """Freeze windows only apply to production."""
     import server
     monkeypatch.setattr(server, "FREEZE_WINDOWS", [(0, 24)])  # always frozen
-    req  = FakeRequest("my-service", "staging")
+    req  = FakeRequest("my-service", "staging", prior_stage_approved=True)
     resp = svc.ValidateDeployment(req, None)
     assert resp.valid is True
 
@@ -95,7 +98,7 @@ def test_non_production_ignores_freeze(svc, monkeypatch):
 def test_production_in_freeze_window_blocked(svc, monkeypatch):
     import server
     monkeypatch.setattr(server, "FREEZE_WINDOWS", [(0, 24)])  # always frozen
-    req  = FakeRequest("my-service", "production")
+    req  = FakeRequest("my-service", "production", prior_stage_approved=True)
     resp = svc.ValidateDeployment(req, None)
     assert resp.valid is False
     assert "freeze window" in resp.reason.lower()
@@ -104,7 +107,7 @@ def test_production_in_freeze_window_blocked(svc, monkeypatch):
 def test_production_outside_freeze_window_allowed(svc, monkeypatch):
     import server
     monkeypatch.setattr(server, "FREEZE_WINDOWS", [])  # no freeze windows
-    req  = FakeRequest("my-service", "production")
+    req  = FakeRequest("my-service", "production", prior_stage_approved=True)
     resp = svc.ValidateDeployment(req, None)
     assert resp.valid is True
 
@@ -113,7 +116,7 @@ def test_happy_path_all_checks_pass(svc, monkeypatch):
     import server
     monkeypatch.setattr(server, "FREEZE_WINDOWS", [])
     monkeypatch.setattr(server, "CONFLICT_SERVICES", set())
-    req  = FakeRequest("user-service", "qa")
+    req  = FakeRequest("user-service", "qa", prior_stage_approved=True)
     resp = svc.ValidateDeployment(req, None)
     assert resp.valid is True
     assert "passed" in resp.reason.lower()
