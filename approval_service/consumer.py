@@ -5,6 +5,7 @@ import sqlite3
 import threading
 import time
 from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pika
 
@@ -17,8 +18,26 @@ log = logging.getLogger(__name__)
 
 RABBITMQ_URL      = os.getenv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/")
 APPROVAL_DB_PATH  = os.getenv("APPROVAL_DB_PATH", "/app/data/approval.db")
+HEALTH_PORT       = int(os.getenv("HEALTH_PORT", "8080"))
 AUTO_APPROVE_ENVS = {"dev", "qa", "staging"}
 MAX_RETRIES       = 3
+
+# ── Lightweight HTTP health server ───────────────────────────────────────────
+def _start_health_server():
+    class _Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path == "/health":
+                body = json.dumps({"status": "ok", "service": "approval_service"}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(body)
+            else:
+                self.send_response(404)
+                self.end_headers()
+        def log_message(self, *args): pass
+
+    HTTPServer(("0.0.0.0", HEALTH_PORT), _Handler).serve_forever()
 
 # ── SQLite outbox ────────────────────────────────────────────────────────────
 def init_db():
@@ -168,7 +187,8 @@ def process(ch, method, properties, body):
 def main():
     init_db()
     threading.Thread(target=outbox_publisher, daemon=True).start()
-    log.info("action=startup db_path=%s", APPROVAL_DB_PATH)
+    threading.Thread(target=_start_health_server, daemon=True).start()
+    log.info("action=startup db_path=%s health_port=%s", APPROVAL_DB_PATH, HEALTH_PORT)
 
     while True:
         try:

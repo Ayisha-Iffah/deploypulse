@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: audit-service
+  namespace: deploypulse
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: audit-service
+  template:
+    metadata:
+      labels:
+        app: audit-service
+    spec:
+      containers:
+        - name: audit-service
+          imagePullPolicy: Never
+          image: deploypulse/audit-service:latest
+          ports:
+            - containerPort: 8081
+          env:
+            - name: RABBITMQ_URL
+              valueFrom:
+                secretKeyRef:
+                  name: deploypulse-secrets
+                  key: RABBITMQ_URL
+            - name: DB_PATH
+              value: /app/data/audit.db
+            - name: HEALTH_PORT
+              value: "8081"
+          volumeMounts:
+            - name: audit-data
+              mountPath: /app/data
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8081
+            initialDelaySeconds: 15
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8081
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+      volumes:
+        - name: audit-data
+          persistentVolumeClaim:
+            claimName: audit-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: audit-service
+  namespace: deploypulse
+spec:
+  selector:
+    app: audit-service
+  ports:
+    - name: health
+      port: 8081
+      targetPort: 8081

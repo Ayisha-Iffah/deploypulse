@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: deploypulse-config
+  namespace: deploypulse
+data:
+  FREEZE_WINDOWS: "22-24,0-4"
+  CONFLICT_SERVICES: "payment-service"
+  RATE_LIMIT: "30/minute"
+  VALIDATION_HOST: "validation-service"
+  VALIDATION_PORT: "50051"
+  RABBITMQ_USER: "deploypulse"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: deploypulse-secrets
+  namespace: deploypulse
+type: Opaque
+stringData:
+  RABBITMQ_PASS: "deploypulse_secret"
+  RABBITMQ_URL: "amqp://deploypulse:deploypulse_secret@rabbitmq:5672/"
+  ADMIN_PASSWORD: "admin123"
+  APPROVER_PASSWORD: "approver2024"
+  DEVELOPER_PASSWORD: "dev2024"

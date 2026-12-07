@@ -1,7 +1,9 @@
 import json
 import logging
 import os
+import threading
 import time
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pika
 
@@ -13,7 +15,25 @@ logging.basicConfig(
 log = logging.getLogger(__name__)
 
 RABBITMQ_URL = os.getenv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/")
+HEALTH_PORT  = int(os.getenv("HEALTH_PORT", "8082"))
 MAX_RETRIES  = 3
+
+# ── Lightweight HTTP health server ───────────────────────────────────────────
+def _start_health_server():
+    class _Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path == "/health":
+                body = json.dumps({"status": "ok", "service": "notification_service"}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(body)
+            else:
+                self.send_response(404)
+                self.end_headers()
+        def log_message(self, *args): pass
+
+    HTTPServer(("0.0.0.0", HEALTH_PORT), _Handler).serve_forever()
 
 
 def process(ch, method, properties, body):
@@ -40,6 +60,8 @@ def process(ch, method, properties, body):
 
 
 def main():
+    threading.Thread(target=_start_health_server, daemon=True).start()
+    log.info("action=startup health_port=%s", HEALTH_PORT)
     while True:
         try:
             params = pika.URLParameters(RABBITMQ_URL)

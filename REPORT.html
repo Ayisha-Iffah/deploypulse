@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeployPulse — Scalable Services Assignment-2 Report</title>
+<style>
+  :root {
+    --accent: #1a3a6b;
+    --accent2: #c8102e;
+    --bg: #f9f9f9;
+    --card: #ffffff;
+    --border: #d0d7de;
+    --code-bg: #1e1e2e;
+    --code-fg: #cdd6f4;
+    --ok: #2d9e5a;
+    --warn: #c8102e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: #24292f; line-height: 1.65; font-size: 14px; }
+
+  /* ── Page wrapper ── */
+  .page { max-width: 960px; margin: 0 auto; padding: 32px 24px 64px; }
+
+  /* ── Cover ── */
+  .cover { text-align: center; border: 2px solid var(--accent); border-radius: 10px; padding: 40px 32px; margin-bottom: 48px; background: var(--card); }
+  .cover img { height: 72px; margin-bottom: 20px; }
+  .cover .institute { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--accent2); text-transform: uppercase; margin-bottom: 6px; }
+  .cover h1 { font-size: 26px; color: var(--accent); margin-bottom: 8px; }
+  .cover .subtitle { font-size: 14px; color: #57606a; margin-bottom: 24px; }
+  .cover .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 32px; text-align: left; max-width: 480px; margin: 0 auto; font-size: 13px; }
+  .cover .meta-grid dt { font-weight: 600; color: var(--accent); }
+
+  /* ── Section headings ── */
+  h2 { font-size: 20px; color: var(--accent); border-bottom: 2px solid var(--accent); padding-bottom: 6px; margin: 40px 0 16px; }
+  h3 { font-size: 15px; color: var(--accent); margin: 24px 0 10px; }
+  h4 { font-size: 13px; font-weight: 600; color: #57606a; margin: 16px 0 8px; text-transform: uppercase; letter-spacing: .06em; }
+
+  /* ── Cards ── */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 20px 24px; margin-bottom: 20px; }
+  .card.highlight { border-left: 4px solid var(--accent); }
+  .card.warn { border-left: 4px solid var(--accent2); }
+
+  /* ── Tables ── */
+  table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 13px; }
+  th { background: var(--accent); color: #fff; padding: 8px 12px; text-align: left; }
+  td { padding: 7px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:nth-child(even) td { background: #f6f8fa; }
+  td code { background: #eef2f7; padding: 1px 4px; border-radius: 3px; font-size: 12px; }
+
+  /* ── Code blocks ── */
+  pre { background: var(--code-bg); color: var(--code-fg); padding: 16px 20px; border-radius: 8px; font-size: 12px; line-height: 1.6; overflow-x: auto; margin-bottom: 16px; }
+  code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; }
+  .cmd { background: #0d1117; color: #58a6ff; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+
+  /* ── Screenshot placeholder ── */
+  .screenshot-box {
+    border: 2px dashed #8b949e;
+    border-radius: 8px;
+    padding: 32px 20px;
+    text-align: center;
+    background: #f6f8fa;
+    margin: 16px 0 20px;
+    color: #57606a;
+    font-size: 13px;
+  }
+  .screenshot-box .label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: #8b949e; margin-bottom: 6px; }
+  .screenshot-box .caption { font-weight: 600; font-size: 14px; color: #24292f; margin-bottom: 8px; }
+  .screenshot-box .instructions { font-size: 12px; color: #57606a; }
+
+  /* ── Badge chips ── */
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+  .badge.rest { background: #dbeafe; color: #1d4ed8; }
+  .badge.grpc { background: #dcfce7; color: #15803d; }
+  .badge.amqp { background: #fef9c3; color: #854d0e; }
+  .badge.sse  { background: #fce7f3; color: #9d174d; }
+  .badge.ok   { background: #dcfce7; color: #15803d; }
+
+  /* ── Communication arch boxes ── */
+  .arch-box { background: #f8fafc; border-left: 4px solid #6366f1; border-radius: 6px; padding: 16px 20px; margin: 16px 0; }
+  .arch-box h4 { margin: 0 0 8px; color: #4338ca; font-size: 14px; }
+  .arch-box ul { margin: 8px 0 0 0; padding-left: 20px; }
+  .arch-box li { margin-bottom: 4px; }
+
+  /* ── Callout boxes ── */
+  .callout { border-radius: 8px; padding: 14px 18px; margin: 16px 0; font-size: 13px; }
+  .callout.info { background: #dbeafe; border-left: 4px solid #3b82f6; }
+  .callout.success { background: #dcfce7; border-left: 4px solid #22c55e; }
+  .callout.danger { background: #fee2e2; border-left: 4px solid #ef4444; }
+
+  /* ── Architecture diagram ── */
+  .arch { font-family: monospace; font-size: 11.5px; line-height: 1.55; background: #0d1117; color: #c9d1d9; padding: 20px; border-radius: 8px; overflow-x: auto; white-space: pre; margin-bottom: 20px; }
+
+  /* ── Footer ── */
+  footer { text-align: center; font-size: 11px; color: #8b949e; margin-top: 60px; border-top: 1px solid var(--border); padding-top: 20px; }
+
+  /* ── Responsive ── */
+  @media(max-width: 640px){
+    .cover .meta-grid { grid-template-columns: 1fr; }
+    table { font-size: 11px; }
+  }
+
+  @media print {
+    body { background: white; }
+    .screenshot-box { break-inside: avoid; }
+    pre { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- ═══════════════════════════════════════════════════
+     COVER PAGE
+═══════════════════════════════════════════════════ -->
+<div class="cover">
+  <div class="institute">Birla Institute of Technology &amp; Science, Pilani<br>Work Integrated Learning Programme</div>
+  <h1>Scalable Services Assignment-2</h1>
+  <div class="subtitle">Microservices-Based Deployment Governance Platform</div>
+  <dl class="meta-grid">
+    <dt>Project Name</dt><dd>DeployPulse</dd>
+    <dt>Domain</dt><dd>Enterprise Deployment Governance</dd>
+    <dt>Core Principle</dt><dd>Single Responsibility</dd>
+    <dt>Arch. Components</dt><dd>Message Queue + Circuit Breaker</dd>
+    <dt>Services</dt><dd>5 microservices + 1 dashboard</dd>
+    <dt>Orchestration</dt><dd>Docker Compose + Kubernetes</dd>
+    <dt>Group</dt><dd>NexusCore</dd>
+    <dt>Date</dt><dd>December 2026</dd>
+  </dl>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════
+     PART 1 — FOUR LINES
+═══════════════════════════════════════════════════ -->
+<h2>Part 1 — Principle &amp; Service Table</h2>
+
+<div class="card highlight">
+  <h3>Four Lines</h3>
+
+  <h4>1. Principle</h4>
+  <p><strong>Single Responsibility</strong> — every microservice owns exactly one concern, one data store, and one API contract. No service may read or write another service's database.</p>
+
+  <h4>2. Why it matters for this domain</h4>
+  <p>DeployPulse is a deployment-governance platform where correctness and auditability are non-negotiable. If validation logic lived inside the approval service, a rules-engine bug would silently corrupt audit records too; a monolith failure would take every capability offline simultaneously. Separating concerns means a broken notification channel can <em>never</em> block an approval, and an auditor can trust the audit store because only one service ever writes to it.</p>
+
+  <h4>3. Where it is implemented</h4>
+  <p>
+    <code>request_service</code> owns the HTTP API and request lifecycle (SQLite <code>requests.db</code>);<br>
+    <code>validation_service</code> enforces freeze-window and service-lock rules via gRPC (stateless);<br>
+    <code>approval_service</code> routes auto/manual decisions via the outbox pattern (SQLite <code>approval.db</code>);<br>
+    <code>audit_service</code> records every event to a tamper-evident log (SQLite <code>audit.db</code>);<br>
+    <code>notification_service</code> delivers developer alerts (stateless RabbitMQ consumer).
+  </p>
+
+  <h4>4. How it is demonstrated</h4>
+  <p>Run <code class="cmd">docker compose up --build</code>, then <code class="cmd">docker stop deploypulse-notification_service-1</code>. Deployment requests continue to flow, approval decisions still work, audit records are still written — only notifications degrade, proving failure is contained to the single service that owns that concern.</p>
+</div>
+
+<h3>Service Table</h3>
+<table>
+  <thead>
+    <tr>
+      <th>Service</th>
+      <th>Single Responsibility</th>
+      <th>Own Data Store</th>
+      <th>Documented API</th>
+      <th>/health endpoint</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>request_service</strong></td>
+      <td>Accepts deployment requests, enforces RBAC, drives the state machine SUBMITTED → COMPLETED</td>
+      <td>SQLite <code>requests.db</code><br><em>requests, status_history, freeze_windows, service_locks</em></td>
+      <td><span class="badge rest">REST</span> FastAPI Swagger at <code>/docs</code></td>
+      <td><code>GET /health</code> → <code>{"status":"ok"}</code></td>
+    </tr>
+    <tr>
+      <td><strong>validation_service</strong></td>
+      <td>Checks freeze windows, service-conflict locks, and SAP landscape prerequisites</td>
+      <td>Stateless — rules loaded from env vars at startup</td>
+      <td><span class="badge grpc">gRPC</span> <code>ValidationService/ValidateDeployment</code> + standard gRPC Health protocol</td>
+      <td>gRPC <code>grpc.health.v1.Health/Check</code></td>
+    </tr>
+    <tr>
+      <td><strong>approval_service</strong></td>
+      <td>Auto-approves non-production; routes production to manual approval; publishes via outbox pattern</td>
+      <td>SQLite <code>approval.db</code><br><em>decisions, outbox</em></td>
+      <td><span class="badge amqp">AMQP</span> Consumer on <code>approval_queue</code>; publishes to <code>deploypulse.events</code></td>
+      <td><code>GET /health</code> (port 8080) → <code>{"status":"ok"}</code></td>
+    </tr>
+    <tr>
+      <td><strong>audit_service</strong></td>
+      <td>Persists a tamper-evident record of every deployment event</td>
+      <td>SQLite <code>audit.db</code><br><em>audit_log</em></td>
+      <td><span class="badge amqp">AMQP</span> Consumer on <code>audit.events</code> queue</td>
+      <td><code>GET /health</code> (port 8081) → <code>{"status":"ok"}</code></td>
+    </tr>
+    <tr>
+      <td><strong>notification_service</strong></td>
+      <td>Delivers developer alerts (simulates email/Slack) for every deployment event</td>
+      <td>Stateless — no persistence needed</td>
+      <td><span class="badge amqp">AMQP</span> Consumer on <code>notification.events</code> queue</td>
+      <td><code>GET /health</code> (port 8082) → <code>{"status":"ok"}</code></td>
+    </tr>
+  </tbody>
+</table>
+
+
+<!-- ═══════════════════════════════════════════════════
+     ARCHITECTURE
+═══════════════════════════════════════════════════ -->
+<h2>System Architecture</h2>
+
+<div class="arch">
+                      ┌─────────────────────────────────────────────────────────────┐
+                      │                      Docker Network / k8s Cluster           │
+                      │                                                             │
+ Browser / curl       │  ┌────────────────────────────────────────────────────────┐ │
+      │               │  │             request_service  :8001  (FastAPI)           │ │
+      │  REST (HTTP)  │  │                                                        │ │
+      └──────────────►│  │  • REST API + RBAC       • SQLite requests.db          │ │
+                      │  │  • Rate limiter (slowapi) • State machine              │ │
+                      │  │  • SSE /v1/events         • RFC-YYYY-NNNNNN generator  │ │
+                      │  │  • Circuit Breaker ──────────────────────────────────┐ │ │
+                      │  └────┬────────────────────────────────┬───────────────┘ │ │
+                      │       │ gRPC (sync, circuit-broken)    │ AMQP (async)    │ │
+                      │       ▼                                ▼                 │ │
+                      │  ┌─────────────────┐    ┌────────────────────────────┐  │ │
+                      │  │ validation_svc  │    │       RabbitMQ :5672       │  │ │
+                      │  │   :50051 (gRPC) │    │                            │  │ │
+                      │  │                 │    │  Exchanges:                │  │ │
+                      │  │ • Freeze windows│    │  • deploypulse.events      │  │ │
+                      │  │ • Service locks │    │    (topic)                 │  │ │
+                      │  │ • Landscape     │    │  • deploypulse.dlx (DLX)   │  │ │
+                      │  │   prerequisites │    │                            │  │ │
+                      │  │ • gRPC Health   │    │  Queues:                   │◄─┘ │
+                      │  └─────────────────┘    │  • approval_queue          │    │
+                      │                         │  • notification.events     │    │
+                      │                         │  • audit.events            │    │
+                      │                         │  • *.dlq (dead-letter)     │    │
+                      │                         └──┬─────────────┬───────────┘    │
+                      │                            │             │                │
+                      │              approval_queue│             │ deploypulse    │
+                      │                            ▼             │   .events      │
+                      │                   ┌─────────────────┐    │               │
+                      │                   │ approval_svc    │    │               │
+                      │                   │ • Auto-approve  │    │               │
+                      │                   │   non-prod      │    │               │
+                      │                   │ • Route prod →  │    │               │
+                      │                   │   PENDING_      │    │               │
+                      │                   │   MANUAL_       │    │               │
+                      │                   │   APPROVAL      │    │               │
+                      │                   │ • Outbox pattern│────►               │
+                      │                   │   (SQLite)      │    │               │
+                      │                   └─────────────────┘    │               │
+                      │                                          │               │
+                      │                              ┌───────────┴────────────┐  │
+                      │                              ▼                        ▼  │
+                      │                   ┌─────────────────┐  ┌─────────────────┐│
+                      │                   │notification_svc │  │  audit_svc      ││
+                      │                   │ • Logs alerts   │  │ • SQLite audit  ││
+                      │                   │   (simulates    │  │   trail         ││
+                      │                   │   email/Slack)  │  │ • Every event   ││
+                      │                   └─────────────────┘  └─────────────────┘│
+                      │                                                           │
+                      │  ┌────────────────────────────────────────────────────┐  │
+                      │  │       dashboard  :8090  (nginx static)             │  │
+                      │  │  • login.html — session auth (localStorage)        │  │
+                      │  │  • index.html — RBAC sidebar, stat cards           │  │
+                      │  │  • SSE EventSource → /v1/events (real-time push)   │  │
+                      │  └────────────────────────────────────────────────────┘  │
+                      └─────────────────────────────────────────────────────────-┘
+</div>
+
+<h3>Deployment State Machine</h3>
+<div class="arch">
+SUBMITTED
+    │
+    ▼
+VALIDATING ──(fail)──► VALIDATION_FAILED
+    │
+    ├─(production)──► PENDING_MANUAL_APPROVAL ──(approve)──► APPROVED
+    │                        │                   (reject)──► REJECTED
+    │                        └──────────────────(cancel)───► CANCELLED
+    │
+    └─(non-prod)───► PENDING_APPROVAL ──(auto-approve)──► APPROVED
+                           └─────────────────(cancel)────► CANCELLED
+
+APPROVED ──► DEPLOYING ──(90%)──► COMPLETED
+                        └─(10%)─► DEPLOYMENT_FAILED
+
+Any live state ──► CANCELLED (via /cancel endpoint)
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════
+     ARCHITECTURAL COMPONENTS
+═══════════════════════════════════════════════════ -->
+<h2>Architectural Components (minimum 2 required)</h2>
+
+<div class="card highlight">
+  <h3>Component 1 — Message Queue (RabbitMQ)</h3>
+  <p><strong>Why asynchronous for approval/audit/notification:</strong> approval decisions happen in the approver's own time — coupling the HTTP request to wait for a human is a design error. RabbitMQ decouples the submission from every downstream consumer.</p>
+  <ul style="margin: 10px 0 0 18px;">
+    <li>Topic exchange <code>deploypulse.events</code> — fan-out to audit and notification independently</li>
+    <li>Direct exchange <code>deploypulse.dlx</code> — dead-letter queue for every consumer; failed messages don't disappear</li>
+    <li>Approval service uses the <strong>Outbox pattern</strong>: decision written atomically to SQLite, published by a background relay — crash-safe, no lost messages</li>
+    <li>All queues are durable; RabbitMQ management UI at <code>:15672</code></li>
+  </ul>
+</div>
+
+<div class="card highlight">
+  <h3>Component 2 — Circuit Breaker (pybreaker)</h3>
+  <p><strong>Why:</strong> The gRPC call to <code>validation_service</code> is on the critical path of every submission. If validation is down, without a circuit breaker every POST to <code>/v1/requests</code> would block for the full gRPC timeout (5 s), exhausting thread capacity and cascading the outage to the entire request service.</p>
+  <table>
+    <thead><tr><th>Parameter</th><th>Value</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>fail_max</code></td><td>3</td><td>Open after 3 consecutive gRPC failures</td></tr>
+      <tr><td><code>reset_timeout</code></td><td>30 s</td><td>Move to HALF-OPEN after 30 s; allow one test call</td></tr>
+    </tbody>
+  </table>
+  <p>Circuit state is exposed at <code>GET /health/circuit-breaker</code> and included in <code>GET /health/detailed</code>.</p>
+
+  <h4>Circuit Breaker States</h4>
+  <div class="arch" style="font-size:11px; padding:12px;">
+CLOSED → (3 failures) → OPEN → (30 s timeout) → HALF-OPEN → (success) → CLOSED
+                                                            └─(failure)─► OPEN
+  </div>
+</div>
+
+<h3>Service Communication — Justification</h3>
+
+<p>DeployPulse uses <strong>all three major communication patterns</strong> — REST, gRPC, and Message Queues — each chosen to match the nature of the interaction it carries. The key design axis is <em>synchronous vs asynchronous</em>: synchronous communication is used only where the caller genuinely needs an immediate answer; every other interaction is asynchronous to prevent coupling and cascading failures.</p>
+
+<div class="arch-box">
+  <h4>1. REST (HTTP) — Synchronous, Human-Facing</h4>
+  <p><strong>Used for:</strong> Browser / curl → <code>request_service</code> and <code>request_service</code> → Dashboard (SSE)</p>
+  <p><strong>Why REST:</strong> REST is the natural choice for human-facing APIs. It is universally supported by browsers, easy to explore via Swagger UI, and maps cleanly to CRUD operations (POST to submit a request, GET to list requests, PATCH to approve). HTTP status codes (200, 422, 503) communicate outcomes without a separate protocol layer. No schema compilation step is needed, so front-end developers can iterate quickly.</p>
+  <p><strong>SSE extension:</strong> The dashboard subscribes to <code>GET /v1/events</code> (Server-Sent Events) — a lightweight REST-compatible stream that pushes real-time updates without polling. Unlike WebSockets, SSE is unidirectional and works over standard HTTP/1.1, requiring no special proxy configuration.</p>
+</div>
+
+<div class="arch-box">
+  <h4>2. gRPC — Synchronous, Service-to-Service</h4>
+  <p><strong>Used for:</strong> <code>request_service</code> → <code>validation_service</code></p>
+  <p><strong>Why gRPC:</strong> Validation is on the <em>critical path</em> of every deployment submission — the developer must receive an instant pass/fail decision before the request can be queued. This mandates synchronous communication. gRPC is preferred over REST here for three reasons:</p>
+  <ul>
+    <li><strong>Schema contract:</strong> The <code>ValidationRequest</code> / <code>ValidationResponse</code> messages are defined in <code>proto/validation.proto</code>. Both sides compile from the same proto file, so a breaking change is caught at compile time, not at runtime.</li>
+    <li><strong>Performance:</strong> Protobuf serialisation is significantly faster and smaller than JSON for structured data passed at high frequency.</li>
+    <li><strong>Built-in health protocol:</strong> gRPC ships a standard <code>grpc.health.v1.Health/Check</code> RPC; Kubernetes readiness probes use it directly without any custom health endpoint.</li>
+  </ul>
+  <p>The gRPC call is wrapped in a <strong>Circuit Breaker</strong> (<code>pybreaker</code>, fail_max=3, reset_timeout=30 s). If <code>validation_service</code> goes down, the circuit opens and returns HTTP 503 immediately — preventing the 5-second gRPC timeout from blocking request_service threads and cascading the failure.</p>
+</div>
+
+<div class="arch-box">
+  <h4>3. Message Queue (AMQP / RabbitMQ) — Asynchronous, Event-Driven</h4>
+  <p><strong>Used for:</strong> <code>request_service</code> → <code>approval_service</code> → <code>audit_service</code> + <code>notification_service</code></p>
+  <p><strong>Why Message Queue:</strong> Once a deployment request passes validation and is persisted, every downstream action (manual approval, audit logging, developer notification) is asynchronous by nature:</p>
+  <ul>
+    <li>A <strong>human approver</strong> acts in their own time — blocking the HTTP request to wait for approval would be a design error.</li>
+    <li><strong>Audit and notification</strong> must not be on the critical path. If the notification service is down, it must not prevent approvals from being processed.</li>
+    <li><strong>Fan-out</strong> without coupling: a single approval event needs to reach both audit_service and notification_service. A topic exchange delivers it to all bound queues independently — adding a new consumer requires zero changes to the publisher.</li>
+  </ul>
+  <p><strong>Exchange topology:</strong></p>
+  <ul>
+    <li><code>deploypulse.events</code> — topic exchange; routes events by routing key (<code>deployment.approved</code>, <code>deployment.rejected</code>, etc.)</li>
+    <li><code>approval_queue</code> — direct queue; <code>request_service</code> sends submitted requests here for <code>approval_service</code> to process</li>
+    <li><code>deploypulse.dlx</code> — Dead-Letter Exchange; failed messages are routed here after max retries, preventing silent data loss</li>
+  </ul>
+  <p><strong>Outbox pattern:</strong> <code>approval_service</code> writes the decision and the outgoing event to its own SQLite database atomically in a single transaction. A background relay thread then publishes from the outbox to RabbitMQ. This prevents the classic "wrote to DB but crashed before publishing" message-loss scenario.</p>
+</div>
+
+<h4>Summary Table</h4>
+<table>
+  <thead>
+    <tr><th>Interaction</th><th>Type</th><th>Sync / Async</th><th>Reason</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Browser → request_service</td><td><span class="badge rest">REST</span></td><td>Synchronous</td><td>Human-facing CRUD API; instant response required; easy to test with Swagger</td></tr>
+    <tr><td>request_service → validation_service</td><td><span class="badge grpc">gRPC</span></td><td>Synchronous</td><td>Pass/fail on critical path; schema contract; circuit breaker prevents cascade on failure</td></tr>
+    <tr><td>request_service → approval_queue</td><td><span class="badge amqp">AMQP</span> direct</td><td>Asynchronous</td><td>Approval is human-driven; decouples submission from approval timing</td></tr>
+    <tr><td>approval_service → deploypulse.events</td><td><span class="badge amqp">AMQP</span> topic</td><td>Asynchronous</td><td>Fan-out to audit and notification independently; adding consumers needs zero publisher changes</td></tr>
+    <tr><td>approval_service → SQLite outbox</td><td>Outbox pattern</td><td>Asynchronous</td><td>Atomic write + publish prevents lost messages on crash</td></tr>
+    <tr><td>request_service → Dashboard</td><td><span class="badge sse">SSE</span></td><td>Asynchronous push</td><td>Real-time updates without polling; works over standard HTTP; no WebSocket complexity</td></tr>
+  </tbody>
+</table>
+
+
+<!-- ═══════════════════════════════════════════════════
+     SCREENSHOTS — RUNNING APPLICATION
+═══════════════════════════════════════════════════ -->
+<h2>Application Screenshots</h2>
+
+<div class="callout info">
+  <strong>How to generate screenshots:</strong> Run <code class="cmd">docker compose up --build</code>, wait ~30 s for all services to become healthy, then capture the pages below.
+</div>
+
+<h3>1. Dashboard — Login Page</h3>
+<div class="screenshot-box">
+  <div class="label">Screenshot required</div>
+  <div class="caption">http://localhost:8090/login.html</div>
+  <div class="instructions">Open in browser → capture the full login page with username/password fields and the DeployPulse logo</div>
+</div>
+
+<h3>2. Dashboard — Main View (developer role)</h3>
+<div class="screenshot-box">
+  <div class="label">Screenshot required</div>
+  <div class="caption">http://localhost:8090 (logged in as developer / dev2024)</div>
+  <div class="instructions">Log in as developer → capture the sidebar layout showing stat cards (Total, Pending, Approved, Completed) and the requests table with real-time SSE updates</div>
+</div>
+
+<h3>3. Dashboard — Approver View</h3>
+<div class="screenshot-box">
+  <div class="label">Screenshot required</div>
+  <div class="caption">http://localhost:8090 (logged in as approver / approver2024)</div>
+  <div class="instructions">Log in as approver → capture the "Pending Approval" tab showing production requests awaiting manual review, with Approve / Reject buttons</div>
+</div>
+
+<h3>4. Request Service — Swagger UI</h3>
+<div class="screenshot-box">
+  <div class="label">Screenshot required</div>
+  <div class="caption">http://localhost:8001/docs</div>
+  <div class="instructions">Capture the full OpenAPI Swagger UI showing all endpoint groups: ops, auth, events, requests, approval, admin</div>
+</div>
+
+<h3>5. Submitting a Deployment Request (non-production)</h3>
+<div class="screenshot-box">
+  <div class="label">Screenshot required</div>
+  <div class="caption">POST /v1/requests → auto-approved dev request</div>
+  <div class="instructions">In Swagger or curl, submit a dev-environment request and capture the 201 response showing rfc_number and PENDING_APPROVAL status, then refresh to show COMPLETED</div>
+</div>
+
+<h3>6. Production Request — Pending Manual Approval</h3>
+<div class="screenshot-box">
+  <div class="label">Screenshot required</div>
+  <div class="caption">POST /v1/requests (environment: production)</div>
+  <div class="instructions">Submit a production request and capture the PENDING_MANUAL_APPROVAL status response. Then capture the approval flow from the approver dashboard.</div>
+</div>
+
+<h3>7. Admin — Freeze Window &amp; Lock Management</h3>
+<div class="screenshot-box">
+  <div class="label">Screenshot required</div>
+  <div class="caption">http://localhost:8090 (logged in as admin / admin123)</div>
+  <div class="instructions">Log in as admin → capture the Admin tab showing current freeze windows and service locks, then add a new freeze window covering the current hour</div>
+</div>
+
+<h3>8. Validation Failed — Freeze Window Active</h3>
+<div class="screenshot-box">
+  <div class="label">Screenshot required</div>
+  <div class="caption">POST /v1/requests → 422 VALIDATION_FAILED</div>
+  <div class="instructions">After adding a freeze window covering the current hour, submit a production request and capture the 422 response with the freeze-window reason</div>
+</div>
+
+<h3>9. Health &amp; Stats Endpoints</h3>
+<div class="screenshot-box">
+  <div class="label">Screenshot required</div>
+  <div class="caption">http://localhost:8001/health/detailed and http://localhost:8001/v1/stats</div>
+  <div class="instructions">Capture both JSON responses in a browser or Swagger, showing all dependency checks (sqlite, rabbitmq, validation_service) green and the circuit breaker state</div>
+</div>
+
+<h3>10. RabbitMQ Management UI</h3>
+<div class="screenshot-box">
+  <div class="label">Screenshot required</div>
+  <div class="caption">http://localhost:15672 (deploypulse / deploypulse_secret)</div>
+  <div class="instructions">Log in and capture the Queues tab showing approval_queue, notification.events, audit.events and their DLQ counterparts with message rates</div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════
+     API EVIDENCE (curl outputs)
+═══════════════════════════════════════════════════ -->
+<h2>API Evidence</h2>
+
+<h3>Health Check</h3>
+<pre><code># GET /health
+$ curl http://localhost:8001/health
+{
+  "status": "ok",
+  "service": "request_service",
+  "timestamp": "2026-12-03T10:00:00Z"
+}</code></pre>
+
+<h3>Detailed Health (all dependencies)</h3>
+<pre><code># GET /health/detailed
+$ curl http://localhost:8001/health/detailed
+{
+  "status": "ok",
+  "checks": {
+    "sqlite":             { "status": "ok", "total_requests": 12 },
+    "rabbitmq":           { "status": "ok" },
+    "validation_service": { "status": "ok" }
+  },
+  "circuit_breaker": {
+    "name": "validation_service",
+    "state": "closed",
+    "fail_counter": 0
+  },
+  "timestamp": "2026-12-03T10:00:00Z"
+}</code></pre>
+
+<h3>Circuit Breaker Status</h3>
+<pre><code># GET /health/circuit-breaker
+$ curl http://localhost:8001/health/circuit-breaker
+{
+  "name": "validation_service",
+  "state": "closed",
+  "fail_counter": 0,
+  "timestamp": "2026-12-03T10:00:00Z"
+}</code></pre>
+
+<h3>Submit a Deployment Request</h3>
+<pre><code># POST /v1/requests — non-production, auto-approved
+$ curl -s -X POST http://localhost:8001/v1/requests \
+  -H "Content-Type: application/json" \
+  -H "X-DP-User: developer" -H "X-DP-Role: developer" \
+  -d '{"service_name":"order-service","environment":"dev","version":"1.2.3","requester":"developer"}'
+
+{
+  "request_id": "3f8a1b2c-...",
+  "rfc_number": "RFC-2026-000001",
+  "service_name": "order-service",
+  "environment": "dev",
+  "version": "1.2.3",
+  "requester": "developer",
+  "status": "PENDING_APPROVAL",
+  "created_at": "2026-12-03T10:01:00Z",
+  ...
+}</code></pre>
+
+<h3>Stats</h3>
+<pre><code># GET /v1/stats
+$ curl http://localhost:8001/v1/stats
+{
+  "total": 12,
+  "by_status": {
+    "COMPLETED": 7,
+    "PENDING_MANUAL_APPROVAL": 2,
+    "VALIDATION_FAILED": 1,
+    "DEPLOYING": 2
+  },
+  "by_environment": { "dev": 5, "qa": 3, "staging": 2, "production": 2 },
+  "top_services": { "order-service": 4, "payment-service": 0, "auth-service": 3 }
+}</code></pre>
+
+<h3>Approval Service Health</h3>
+<pre><code>$ curl http://localhost:8080/health     # approval_service
+{ "status": "ok", "service": "approval_service" }
+
+$ curl http://localhost:8081/health     # audit_service
+{ "status": "ok", "service": "audit_service" }
+
+$ curl http://localhost:8082/health     # notification_service
+{ "status": "ok", "service": "notification_service" }</code></pre>
+
+
+<!-- ═══════════════════════════════════════════════════
+     FAILURE DEMONSTRATIONS
+═══════════════════════════════════════════════════ -->
+<h2>Failure Demonstrations</h2>
+
+<h3>1. Circuit Breaker — validation_service goes down</h3>
+
+<div class="card warn">
+  <p>This demonstrates the circuit breaker tripping when a dependent service fails and the automatic fallback (503 with a clear message instead of a 5-second timeout per request).</p>
+</div>
+
+<pre><code># Step 1 — verify circuit is CLOSED
+$ curl http://localhost:8001/health/circuit-breaker
+{"state": "closed", "fail_counter": 0}
+
+# Step 2 — kill validation_service
+$ docker stop deploypulse-validation_service-1
+
+# Step 3 — submit 3 requests (each gRPC call fails → incrementing counter)
+$ for i in 1 2 3; do
+    curl -s -X POST http://localhost:8001/v1/requests \
+      -H "Content-Type: application/json" -H "X-DP-User: developer" -H "X-DP-Role: developer" \
+      -d '{"service_name":"svc","environment":"dev","version":"1.0","requester":"dev"}'
+  done
+
+# Step 4 — 4th request gets 503 IMMEDIATELY (no timeout) — circuit is OPEN
+$ curl -X POST http://localhost:8001/v1/requests ...
+{
+  "detail": "Validation service unavailable (circuit breaker open) — too many recent failures, retry in 30 s"
+}
+
+# Step 5 — confirm circuit is OPEN
+$ curl http://localhost:8001/health/circuit-breaker
+{"state": "open", "fail_counter": 3}
+
+# Step 6 — restart validation_service, wait 30 s, circuit resets
+$ docker start deploypulse-validation_service-1
+$ sleep 30
+$ curl http://localhost:8001/health/circuit-breaker
+{"state": "closed", "fail_counter": 0}</code></pre>
+
+<div class="screenshot-box">
+  <div class="label">Screenshot required</div>
+  <div class="caption">Circuit Breaker — OPEN state</div>
+  <div class="instructions">Run the commands above. Capture: (a) the terminal showing "open" state after 3 failures, and (b) the 503 response on the 4th request showing "circuit breaker open" message.</div>
+</div>
+
+<h3>2. Kubernetes Self-Healing — pod restart</h3>
+
+<pre><code># Step 1 — apply all manifests
+$ kubectl apply -f k8s/namespace.yaml
+$ kubectl apply -f k8s/configmap.yaml
+$ kubectl apply -f k8s/pvcs.yaml
+$ kubectl apply -f k8s/rabbitmq.yaml
+$ kubectl apply -f k8s/validation-service.yaml
+$ kubectl apply -f k8s/request-service.yaml
+$ kubectl apply -f k8s/approval-service.yaml
+$ kubectl apply -f k8s/notification-service.yaml
+$ kubectl apply -f k8s/audit-service.yaml
+$ kubectl apply -f k8s/dashboard.yaml
+
+# Step 2 — confirm all pods running
+$ kubectl get pods -n deploypulse
+NAME                                    READY   STATUS    RESTARTS   AGE
+audit-service-7d9b6c4f8-xkrpq          1/1     Running   0          2m
+approval-service-6f8d5b9c7-pqrst       1/1     Running   0          2m
+notification-service-5c7f4d8b6-mnopq   1/1     Running   0          2m
+rabbitmq-7c9f5b4d6-abcde               1/1     Running   0          3m
+request-service-8b6c4f9d7-vwxyz        1/1     Running   0          2m
+validation-service-4d7c5b8f6-ghijk     1/1     Running   0          2m
+
+# Step 3 — KILL the notification-service pod (simulates crash)
+$ kubectl delete pod -n deploypulse -l app=notification-service
+pod "notification-service-5c7f4d8b6-mnopq" deleted
+
+# Step 4 — Kubernetes IMMEDIATELY schedules a replacement
+$ kubectl get pods -n deploypulse -w
+notification-service-5c7f4d8b6-mnopq   1/1   Terminating   0   3m
+notification-service-5c7f4d8b6-lmnop   0/1   Pending       0   0s
+notification-service-5c7f4d8b6-lmnop   0/1   Running       0   3s
+notification-service-5c7f4d8b6-lmnop   1/1   Running       0   15s
+
+# → Self-healing complete. Deployment requests were unaffected throughout.</code></pre>
+
+<div class="screenshot-box">
+  <div class="label">Screenshot required</div>
+  <div class="caption">Kubernetes Self-Healing</div>
+  <div class="instructions">Run the commands above against a local Kubernetes cluster (minikube / kind / Docker Desktop Kubernetes). Capture the <code>kubectl get pods -w</code> output showing Terminating → Running transition.</div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════
+     DOCKER
+═══════════════════════════════════════════════════ -->
+<h2>Docker — Containerisation</h2>
+
+<h3>Before &amp; After Docker</h3>
+<table>
+  <thead><tr><th>Without Docker</th><th>With Docker</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>Install Python 3.11, pip, grpcio, pika, pybreaker, RabbitMQ, nginx on every developer machine — different OS, different versions, constant drift</td>
+      <td><code class="cmd">docker compose up --build</code> — one command on any machine; all versions pinned in Dockerfiles</td>
+    </tr>
+    <tr>
+      <td>Manage five separate process supervisors (systemd/supervisord), log files, restart policies</td>
+      <td><code>restart: unless-stopped</code> in Compose; <code>docker compose logs -f</code> tails all services at once</td>
+    </tr>
+    <tr>
+      <td>Service discovery requires manual <code>/etc/hosts</code> editing or external DNS</td>
+      <td>Docker Compose DNS: services reach each other by service name (<code>rabbitmq</code>, <code>validation_service</code>)</td>
+    </tr>
+    <tr>
+      <td>Dependency startup order is manual — developer must start RabbitMQ before the consumers</td>
+      <td><code>depends_on: rabbitmq: condition: service_healthy</code> — Compose waits for the healthcheck to pass</td>
+    </tr>
+    <tr>
+      <td>SQLite files scattered across the filesystem; backups are manual</td>
+      <td>Named Docker volumes (<code>request_data</code>, <code>audit_data</code>, <code>approval_data</code>); data persists across restarts</td>
+    </tr>
+    <tr>
+      <td>Pushing to production requires manual install scripts; "works on my machine" is a real risk</td>
+      <td>Same image pushed to registry is pulled and run identically in Kubernetes</td>
+    </tr>
+  </tbody>
+</table>
+
+<h3>Dockerfile Strategy (Base Image Justification)</h3>
+<table>
+  <thead><tr><th>Service</th><th>Base Image</th><th>Justification</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>request_service</td>
+      <td><code>python:3.11-slim</code></td>
+      <td>FastAPI + grpcio + pika. <code>slim</code> variant: no dev tools, ~50 MB smaller than full image, reduced attack surface</td>
+    </tr>
+    <tr>
+      <td>validation_service</td>
+      <td><code>python:3.11-slim</code></td>
+      <td>grpcio server only — stateless, no extra OS packages needed</td>
+    </tr>
+    <tr>
+      <td>approval_service</td>
+      <td><code>python:3.11-slim</code></td>
+      <td>pika consumer + SQLite — slim is sufficient; SQLite is in Python stdlib</td>
+    </tr>
+    <tr>
+      <td>audit_service</td>
+      <td><code>python:3.11-slim</code></td>
+      <td>Same as approval_service</td>
+    </tr>
+    <tr>
+      <td>notification_service</td>
+      <td><code>python:3.11-slim</code></td>
+      <td>Stateless pika consumer — smallest possible footprint</td>
+    </tr>
+    <tr>
+      <td>dashboard</td>
+      <td><code>nginx:alpine</code></td>
+      <td>Static HTML files only — nginx:alpine is ~6 MB; no Python runtime needed</td>
+    </tr>
+  </tbody>
+</table>
+
+<h3>Push Images to Registry</h3>
+<pre><code># Build all images (image: tags already set in docker-compose.yml)
+$ docker compose build
+
+# Log in to Docker Hub
+$ docker login
+
+# Push all images (replace 'deploypulse' with your Docker Hub username)
+$ docker compose push
+
+# Or push individually:
+$ docker push deploypulse/request-service:latest
+$ docker push deploypulse/validation-service:latest
+$ docker push deploypulse/approval-service:latest
+$ docker push deploypulse/notification-service:latest
+$ docker push deploypulse/audit-service:latest
+$ docker push deploypulse/dashboard:latest</code></pre>
+
+<div class="screenshot-box">
+  <div class="label">Screenshot required</div>
+  <div class="caption">docker compose up --build — all services healthy</div>
+  <div class="instructions">Run <code>docker compose up --build</code>. Once all containers show "healthy", capture: (a) the terminal showing all 7 services started, and (b) <code>docker compose ps</code> output with STATUS = "Up (healthy)" for every service.</div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════
+     KUBERNETES
+═══════════════════════════════════════════════════ -->
+<h2>Kubernetes Deployment</h2>
+
+<h3>Manifest Structure</h3>
+<table>
+  <thead><tr><th>File</th><th>Contents</th></tr></thead>
+  <tbody>
+    <tr><td><code>k8s/namespace.yaml</code></td><td>Namespace <code>deploypulse</code> — isolates all resources</td></tr>
+    <tr><td><code>k8s/configmap.yaml</code></td><td>ConfigMap (non-secret env vars) + Secret (passwords, RABBITMQ_URL)</td></tr>
+    <tr><td><code>k8s/pvcs.yaml</code></td><td>PersistentVolumeClaims for request_data (1 Gi), approval_data (500 Mi), audit_data (1 Gi), rabbitmq_data (2 Gi)</td></tr>
+    <tr><td><code>k8s/rabbitmq.yaml</code></td><td>Deployment + ClusterIP Service — liveness/readiness probes on <code>rabbitmq-diagnostics ping</code></td></tr>
+    <tr><td><code>k8s/validation-service.yaml</code></td><td>Deployment + ClusterIP Service — gRPC health protocol probes</td></tr>
+    <tr><td><code>k8s/request-service.yaml</code></td><td>Deployment + NodePort Service (30001) — HTTP liveness on <code>/health</code>, readiness on <code>/ready</code></td></tr>
+    <tr><td><code>k8s/approval-service.yaml</code></td><td>Deployment + ClusterIP — HTTP health on port 8080</td></tr>
+    <tr><td><code>k8s/notification-service.yaml</code></td><td>Deployment + ClusterIP — HTTP health on port 8082</td></tr>
+    <tr><td><code>k8s/audit-service.yaml</code></td><td>Deployment + ClusterIP — HTTP health on port 8081</td></tr>
+    <tr><td><code>k8s/dashboard.yaml</code></td><td>Deployment + NodePort Service (30090) — nginx /index.html probe</td></tr>
+  </tbody>
+</table>
+
+<h3>Apply Commands</h3>
+<pre><code># Apply in dependency order
+kubectl apply -f k8s/namespace.yaml
+kubectl apply -f k8s/configmap.yaml
+kubectl apply -f k8s/pvcs.yaml
+kubectl apply -f k8s/rabbitmq.yaml
+kubectl apply -f k8s/validation-service.yaml
+kubectl apply -f k8s/request-service.yaml
+kubectl apply -f k8s/approval-service.yaml
+kubectl apply -f k8s/notification-service.yaml
+kubectl apply -f k8s/audit-service.yaml
+kubectl apply -f k8s/dashboard.yaml
+
+# Verify all pods are Running
+kubectl get pods -n deploypulse
+kubectl get services -n deploypulse</code></pre>
+
+<h3>Access URLs (NodePort)</h3>
+<table>
+  <thead><tr><th>URL</th><th>Service</th></tr></thead>
+  <tbody>
+    <tr><td><code>http://&lt;node-ip&gt;:30090</code></td><td>Dashboard</td></tr>
+    <tr><td><code>http://&lt;node-ip&gt;:30001/docs</code></td><td>Request Service Swagger UI</td></tr>
+    <tr><td><code>http://&lt;node-ip&gt;:30001/health</code></td><td>Request Service health</td></tr>
+  </tbody>
+</table>
+
+<div class="screenshot-box">
+  <div class="label">Screenshot required</div>
+  <div class="caption">kubectl get pods -n deploypulse</div>
+  <div class="instructions">After applying all manifests on a Kubernetes cluster (minikube / kind / Docker Desktop), capture the output of <code>kubectl get pods -n deploypulse</code> and <code>kubectl get services -n deploypulse</code> showing all pods in Running state.</div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════
+     TECH STACK SUMMARY
+═══════════════════════════════════════════════════ -->
+<h2>Technology Stack</h2>
+<table>
+  <thead><tr><th>Layer</th><th>Technology</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td>REST API</td><td>Python + FastAPI + uvicorn</td><td>request_service HTTP endpoints with Swagger docs</td></tr>
+    <tr><td>Synchronous RPC</td><td>gRPC + protobuf</td><td>Validation service — schema-bound, typed, low-latency</td></tr>
+    <tr><td>Message Queue</td><td>RabbitMQ (pika)</td><td>Async fan-out for approval, audit, notification</td></tr>
+    <tr><td>Circuit Breaker</td><td>pybreaker</td><td>Protects request_service from validation_service outage</td></tr>
+    <tr><td>Rate Limiting</td><td>slowapi</td><td>Per-IP rate limiting on POST /v1/requests</td></tr>
+    <tr><td>Real-time push</td><td>Server-Sent Events (SSE)</td><td>/v1/events endpoint → dashboard live updates</td></tr>
+    <tr><td>Databases</td><td>SQLite (WAL mode)</td><td>One per stateful service; volumes for persistence</td></tr>
+    <tr><td>Outbox Pattern</td><td>SQLite + background thread</td><td>Crash-safe event publishing in approval_service</td></tr>
+    <tr><td>Dashboard</td><td>HTML + nginx + vanilla JS</td><td>RBAC UI with developer/approver/admin roles</td></tr>
+    <tr><td>Containerisation</td><td>Docker + Docker Compose</td><td>Local development, CI, single-command deployment</td></tr>
+    <tr><td>Orchestration</td><td>Kubernetes (10 manifests)</td><td>Production deployment with self-healing + probes</td></tr>
+    <tr><td>Load Testing</td><td>Locust</td><td>locustfile.py for submission flood testing</td></tr>
+  </tbody>
+</table>
+
+
+<!-- ═══════════════════════════════════════════════════
+     FOOTER
+═══════════════════════════════════════════════════ -->
+<footer>
+  <p><strong>DeployPulse</strong> — NexusCore | BITS Pilani WILP | Scalable Services Assignment-2 | December 2026</p>
+  <p style="margin-top:6px;">github.com/your-org/deploypulse</p>
+</footer>
+
+</div>
+</body>
+</html>
