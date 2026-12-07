@@ -19,6 +19,7 @@ services:
     build:
       context: .
       dockerfile: validation_service/Dockerfile
+    image: deploypulse/validation-service:latest
     restart: unless-stopped
     ports:
       - "50051:50051"
@@ -37,6 +38,7 @@ services:
     build:
       context: .
       dockerfile: request_service/Dockerfile
+    image: deploypulse/request-service:latest
     restart: unless-stopped
     ports:
       - "8001:8001"
@@ -68,39 +70,67 @@ services:
 
   approval_service:
     build: ./approval_service
+    image: deploypulse/approval-service:latest
     restart: unless-stopped
     environment:
       RABBITMQ_URL:     amqp://${RABBITMQ_USER:-deploypulse}:${RABBITMQ_PASS:-deploypulse_secret}@rabbitmq:5672/
       APPROVAL_DB_PATH: /app/data/approval.db
+      HEALTH_PORT:      "8080"
     volumes:
       - approval_data:/app/data
     depends_on:
       rabbitmq:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
 
   notification_service:
     build: ./notification_service
+    image: deploypulse/notification-service:latest
     restart: unless-stopped
     environment:
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-deploypulse}:${RABBITMQ_PASS:-deploypulse_secret}@rabbitmq:5672/
+      HEALTH_PORT:  "8082"
     depends_on:
       rabbitmq:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:8082/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
 
   audit_service:
     build: ./audit_service
+    image: deploypulse/audit-service:latest
     restart: unless-stopped
     environment:
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-deploypulse}:${RABBITMQ_PASS:-deploypulse_secret}@rabbitmq:5672/
       DB_PATH:      /app/data/audit.db
+      HEALTH_PORT:  "8081"
     volumes:
       - audit_data:/app/data
     depends_on:
       rabbitmq:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:8081/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
 
   dashboard:
     build: ./dashboard
+    image: deploypulse/dashboard:latest
     restart: unless-stopped
     ports:
       - "8090:80"

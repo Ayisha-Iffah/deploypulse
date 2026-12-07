@@ -12,6 +12,7 @@ from typing import Optional
 
 import grpc
 import pika
+import pybreaker
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
@@ -60,6 +61,18 @@ def get_grpc_stub():
     if _grpc_channel is None:
         _grpc_channel = grpc.insecure_channel(f"{VALIDATION_HOST}:{VALIDATION_PORT}")
     return validation_pb2_grpc.ValidationServiceStub(_grpc_channel)
+
+# ── Circuit Breaker for validation_service ──────────────────────────────────
+# Opens after 3 consecutive gRPC failures; attempts reset after 30 s.
+validation_breaker = pybreaker.CircuitBreaker(
+    fail_max=3,
+    reset_timeout=30,
+    name="validation_service",
+)
+
+@validation_breaker
+def _call_validation(stub, req: validation_pb2.ValidationRequest):
+    return stub.ValidateDeployment(req, timeout=5)
 
 # ── SQLite helpers ──────────────────────────────────────────────────────────
 _shared_conn: Optional[sqlite3.Connection] = None  # used only when DB_PATH == ":memory:"
@@ -617,6 +630,16 @@ def health():
     return {"status": "ok", "service": "request_service",
             "timestamp": datetime.now(timezone.utc).isoformat()}
 
+@app.get("/health/circuit-breaker", tags=["ops"])
+def circuit_breaker_status():
+    """Circuit breaker state for the validation_service gRPC dependency."""
+    return {
+        "name": validation_breaker.name,
+        "state": validation_breaker.current_state,
+        "fail_counter": validation_breaker.fail_counter,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
+
 @app.get("/health/detailed", tags=["ops"])
 def health_detailed():
     checks: dict[str, dict] = {}
@@ -659,7 +682,16 @@ def health_detailed():
     status_code = 200 if overall == "ok" else 503
     from fastapi.responses import JSONResponse
     return JSONResponse(
-        {"status": overall, "checks": checks, "timestamp": datetime.now(timezone.utc).isoformat()},
+        {
+            "status": overall,
+            "checks": checks,
+            "circuit_breaker": {
+                "name": validation_breaker.name,
+                "state": validation_breaker.current_state,
+                "fail_counter": validation_breaker.fail_counter,
+            },
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        },
         status_code=status_code,
     )
 
@@ -797,7 +829,8 @@ def submit_request(request: Request, payload: DeploymentRequest):
     stub = get_grpc_stub()
     prior_approved = has_prior_stage_approval(payload.service_name, payload.version, payload.environment)
     try:
-        resp = stub.ValidateDeployment(
+        resp = _call_validation(
+            stub,
             validation_pb2.ValidationRequest(
                 request_id=request_id,
                 environment=payload.environment,
@@ -805,7 +838,13 @@ def submit_request(request: Request, payload: DeploymentRequest):
                 requested_at=now,
                 prior_stage_approved=prior_approved,
                 is_emergency=payload.is_emergency,
-            ), timeout=5,
+            ),
+        )
+    except pybreaker.CircuitBreakerError:
+        log.error(f"correlation_id={correlation_id} action=circuit_open state=OPEN")
+        raise HTTPException(
+            status_code=503,
+            detail="Validation service unavailable (circuit breaker open) — too many recent failures, retry in 30 s",
         )
     except grpc.RpcError as e:
         log.error(f"correlation_id={correlation_id} action=validate_failed error={e}")

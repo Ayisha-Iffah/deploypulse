@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: validation-service
+  namespace: deploypulse
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: validation-service
+  template:
+    metadata:
+      labels:
+        app: validation-service
+    spec:
+      containers:
+        - name: validation-service
+          imagePullPolicy: Never
+          image: deploypulse/validation-service:latest
+          ports:
+            - containerPort: 50051
+          env:
+            - name: FREEZE_WINDOWS
+              valueFrom:
+                configMapKeyRef:
+                  name: deploypulse-config
+                  key: FREEZE_WINDOWS
+            - name: CONFLICT_SERVICES
+              valueFrom:
+                configMapKeyRef:
+                  name: deploypulse-config
+                  key: CONFLICT_SERVICES
+          livenessProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - |
+                  import grpc; from grpc_health.v1 import health_pb2, health_pb2_grpc
+                  ch = grpc.insecure_channel('localhost:50051')
+                  stub = health_pb2_grpc.HealthStub(ch)
+                  resp = stub.Check(health_pb2.HealthCheckRequest(service=''), timeout=2)
+                  exit(0 if resp.status == 1 else 1)
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - |
+                  import grpc; from grpc_health.v1 import health_pb2, health_pb2_grpc
+                  ch = grpc.insecure_channel('localhost:50051')
+                  stub = health_pb2_grpc.HealthStub(ch)
+                  resp = stub.Check(health_pb2.HealthCheckRequest(service=''), timeout=2)
+                  exit(0 if resp.status == 1 else 1)
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: validation-service
+  namespace: deploypulse
+spec:
+  selector:
+    app: validation-service
+  ports:
+    - name: grpc
+      port: 50051
+      targetPort: 50051
